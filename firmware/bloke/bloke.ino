@@ -8,6 +8,7 @@
 #include "audio.h"
 #include "chat.h"
 #include "display.h"
+#include "mic.h"
 #include "stt.h"
 
 #if __has_include("secrets.h")
@@ -86,18 +87,21 @@ bloke::TalkController talkController;
 DebouncedButton talkButton(kPinTalk);
 DebouncedButton previousButton(kPinPrevious);
 
-// Serial and OLED mirror each other. A reply gets the status layout so the
-// header bar distinguishes it from prompts and error lines.
+// Messages stay on screen until Previous is pressed or this timeout expires.
+constexpr unsigned long kMessageHoldMs = 15000;
+bool hadConnection = false;
+float listenLevel = 0.0f;
+bool messageVisible = false;
+unsigned long messageShownMs = 0;
+
+// Serial and OLED mirror each other: the serial text is byte-identical to
+// earlier revisions, while the OLED renders the matching text screen.
 void printAndShow(const std::string& output) {
   if (output.empty()) return;
   Serial.write(reinterpret_cast<const uint8_t*>(output.data()), output.size());
-  constexpr char kReplyPrefix[] = "Reply:\n";
-  constexpr size_t kReplyPrefixLen = sizeof(kReplyPrefix) - 1;
-  if (output.compare(0, kReplyPrefixLen, kReplyPrefix) == 0) {
-    display.showStatus("Reply", output.substr(kReplyPrefixLen));
-  } else {
-    display.show(output);
-  }
+  display.showResult(output);
+  messageVisible = true;
+  messageShownMs = millis();
 }
 
 void applyStaticDns() {
@@ -139,16 +143,30 @@ void reportWiFi() {
   lastStatus = status;
   if (status == WL_CONNECTED) {
     lastDisconnectReason = 0;
+    hadConnection = true;
     applyStaticDns();
     Serial.print("Wi-Fi connected. IP: ");
     Serial.println(WiFi.localIP());
     Serial.printf("DNS: current server %s.\n", WiFi.dnsIP().toString().c_str());
-    display.showStatus("Wi-Fi", std::string("connected\n") +
-                                WiFi.localIP().toString().c_str());
+    messageVisible = false;
+    if (timeSyncReported) {
+      // Reconnecting after time sync is already home.
+      display.showIdle();
+    } else {
+      // First connection keeps the startup ball until NTP completes.
+      display.showStartup();
+    }
     return;
   }
   staticDnsApplied = false;  // Reapply after the next connection.
-  display.showStatus("Wi-Fi", wifiStatusName(status));
+  if (hadConnection && (status == WL_CONNECTION_LOST ||
+                        status == WL_DISCONNECTED)) {
+    messageVisible = false;
+    display.showMessage({"Wi-Fi lost", "Check status"});
+  } else if (status == WL_CONNECT_FAILED || status == WL_NO_SSID_AVAIL) {
+    messageVisible = false;
+    display.showMessage({"Wi-Fi failed", "Check network"});
+  }
   Serial.print("Wi-Fi ");
   Serial.print(wifiStatusName(status));
   if (lastDisconnectReason) {
@@ -167,6 +185,16 @@ bool clockReady() {
     timeSynchronized = true;
   }
   return timeSynchronized && std::time(nullptr) >= kEarliestValidTime;
+}
+
+// Returns to the animated object: home when ready, startup otherwise.
+void showHomeAnimation() {
+  messageVisible = false;
+  if (clockReady()) {
+    display.showIdle();
+  } else {
+    display.showStartup();
+  }
 }
 
 // Decode the response ourselves: HTTPClient's chunk header String is unbounded,
@@ -228,6 +256,7 @@ class ResponseBody {
     while (!expired()) {
       if (client_.available() > 0) return client_.read();
       if (!client_.connected()) return -1;
+      display.tick();  // Keep the thinking plume moving while waiting.
       delay(1);
     }
     return -1;
@@ -380,15 +409,16 @@ class HttpsTransport final : public bloke::Transport {
 HttpsTransport transport;
 bloke::Session session(settings, transport);
 
-// Voice path (v0.0.4a): holding Talk with nothing staged records from the
-// audio stub and streams PCM straight to a Wyoming speech-to-text server over
-// plain LAN TCP. The typed hold-to-send path above is unchanged.
-bloke::StubAudioSource audioSource;
+// Voice path (v0.0.4b): holding Talk with nothing staged records from the
+// real I2S microphone and streams PCM straight to a Wyoming speech-to-text
+// server over plain LAN TCP. The typed hold-to-send path above is unchanged.
+bloke::I2sAudioSource audioSource;
 bloke::Recorder recorder(audioSource);
 WiFiClient wyomingClient;
 enum class VoiceState { Idle, Recording };
 VoiceState voiceState = VoiceState::Idle;
 unsigned long recordStartedMs = 0;
+uint32_t voicePeak = 0;  // Diagnostic peak of the current recording.
 
 constexpr std::size_t kAudioChunkBytes = 1024;  // 512 samples = 32 ms.
 constexpr int kWyomingConnectTimeoutMs = 3000;
@@ -427,9 +457,12 @@ void failVoice() {
 // Press: start capture, connect, send transcribe + audio-start.
 void startVoice() {
   if (recorder.talkChanged(true) != bloke::RecordAction::Start) {
-    display.show("Audio source\nunavailable.");
+    messageVisible = false;
+    display.showMessage({"Audio source", "unavailable."});
     return;
   }
+  messageVisible = false;
+  display.showListening(0.0f);
   if (!wyomingClient.connect(settings.wyomingHost, settings.wyomingPort,
                              kWyomingConnectTimeoutMs)) {
     failVoice();
@@ -443,8 +476,10 @@ void startVoice() {
   }
   voiceState = VoiceState::Recording;
   recordStartedMs = millis();
+  voicePeak = 0;
+  listenLevel = 0.0f;
   Serial.println("Recording. Release Talk to transcribe; Previous cancels.");
-  display.show("Recording...\nRelease to send\nPrevious cancels");
+  display.showListening(0.0f);
 }
 
 // While holding: stream PCM chunks as audio-chunk events, paced in real time.
@@ -457,14 +492,30 @@ void pumpVoice() {
   const uint64_t dueBytes =
       static_cast<uint64_t>(elapsedMs) * bloke::kAudioBytesPerSecond / 1000;
   uint8_t pcm[kAudioChunkBytes];
+  uint32_t chunkPeak = 0;
   while (recorder.streamed() < dueBytes) {
     const std::size_t bytes = recorder.read(pcm, sizeof(pcm));
     if (!bytes) break;
+    for (std::size_t i = 0; i + 1 < bytes; i += 2) {
+      const int16_t sample =
+          static_cast<int16_t>(pcm[i] | (static_cast<uint16_t>(pcm[i + 1]) << 8));
+      const uint32_t magnitude = sample < 0
+                                     ? static_cast<uint32_t>(-static_cast<int32_t>(sample))
+                                     : static_cast<uint32_t>(sample);
+      if (magnitude > voicePeak) voicePeak = magnitude;
+      if (magnitude > chunkPeak) chunkPeak = magnitude;
+    }
     if (!writeAll(bloke::wyomingAudioChunk(pcm, bytes))) {
       failVoice();
       return;
     }
   }
+  // Drive the listening pose from mic level: fast attack, short decay.
+  float target = static_cast<float>(chunkPeak) / 10000.0f;
+  if (target > 1.0f) target = 1.0f;
+  listenLevel = target > listenLevel * 0.96f ? target : listenLevel * 0.96f;
+  display.setListenAmp(listenLevel);
+  display.tick();
 }
 
 // Release: end the stream with audio-stop, read events until the transcript,
@@ -472,7 +523,8 @@ void pumpVoice() {
 void finishVoice() {
   voiceState = VoiceState::Idle;
   recorder.talkChanged(false);  // Finish: capture stops exactly once.
-  display.show("Sending...");
+  messageVisible = false;
+  display.showThinking();
   // Once audio-stop has left, every further failure is Delivery unknown.
   if (!writeAll(bloke::wyomingAudioStop())) {
     wyomingClient.stop();
@@ -487,6 +539,7 @@ void finishVoice() {
   char received[512];
   while (transcriptData.empty() && !transportFailed &&
          static_cast<long>(millis() - deadline) < 0) {
+    display.tick();
     const int n =
         wyomingClient.read(reinterpret_cast<uint8_t*>(received),
                            sizeof(received));
@@ -525,6 +578,8 @@ void finishVoice() {
     printAndShow("Invalid reply. No automatic resend.\n");
     return;
   }
+  messageVisible = false;
+  display.showThinking();
   printAndShow(session.sendStaged());
 }
 
@@ -540,13 +595,14 @@ void cancelVoice() {
 
 void setup() {
   Serial.begin(115200);
+  display.setTheme(bloke::parseUiTheme(settings.uiTheme));
   display.begin();
-  display.show("bloke\nbooting...");
+  display.showStartup();
   talkButton.begin();
   previousButton.begin();
   if (!bloke::validSettings(settings)) {
     Serial.println("Not sent. Configure secrets.h; Wi-Fi is disabled.");
-    display.show("Configure secrets.h\nWi-Fi disabled.");
+    display.showMessage({"Configure secrets.h", "Wi-Fi disabled."});
     return;
   }
   WiFi.persistent(false);
@@ -566,7 +622,6 @@ void setup() {
   WiFi.setAutoReconnect(true);  // Reconnect Wi-Fi only; never resend a question.
   WiFi.begin(settings.ssid, settings.wifiPassword);
   Serial.println("Waiting for Wi-Fi and NTP time. Input uses LF or CRLF.");
-  display.showStatus("Wi-Fi", "connecting...");
 }
 
 void loop() {
@@ -577,14 +632,14 @@ void loop() {
       configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
       timeSyncStarted = true;
       Serial.println("NTP: waiting for time sync.");
-      display.showStatus("NTP", "syncing time...");
     }
   }
   clockReady();
   if (clockReady() && !timeSyncReported) {
     timeSyncReported = true;
     Serial.println("NTP: time synchronized. Ready.");
-    display.showStatus("Ready", "Type a question\non Serial, then\nhold Talk to send.");
+    messageVisible = false;
+    display.finishStartup();
   }
 
   // Talk/Previous edges. A staged line keeps the typed hold-to-send flow;
@@ -594,17 +649,21 @@ void loop() {
     if (pressed) {
       talkController.talkChanged(true, session.hasStaged());
       if (session.hasStaged()) {
-        display.show("Hold Talk\nRelease to send\nPrevious cancels");
+        messageVisible = false;
+        display.showMessage(
+            {"Hold Talk", "Release to send", "Previous cancels"});
       } else if (voiceEnabled()) {
         startVoice();
       } else {
-        display.show("Type a question first.");
+        messageVisible = false;
+        display.showText("Type a question first.");
       }
     } else if (voiceState == VoiceState::Recording) {
       finishVoice();
     } else if (talkController.talkChanged(false, session.hasStaged()) ==
                bloke::TalkAction::Send) {
-      display.show("Sending...");
+      messageVisible = false;
+      display.showThinking();
       printAndShow(session.sendStaged());
     }
   }
@@ -614,6 +673,8 @@ void loop() {
     } else if (talkController.previousPressed(session.hasStaged()) ==
                bloke::TalkAction::Cancel) {
       printAndShow(session.cancelStaged());
+    } else if (messageVisible) {
+      showHomeAnimation();  // Previous dismisses a result early.
     }
   }
   if (voiceState == VoiceState::Recording) pumpVoice();
@@ -621,5 +682,9 @@ void loop() {
   while (Serial.available() > 0) {
     printAndShow(session.receive(static_cast<char>(Serial.read())));
   }
+  if (messageVisible && millis() - messageShownMs >= kMessageHoldMs) {
+    showHomeAnimation();
+  }
+  display.tick();
   delay(1);
 }

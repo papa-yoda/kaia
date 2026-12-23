@@ -31,6 +31,9 @@ struct Settings {
   const char* rootCa = "";
   const char* dns1 = "";  // Optional static DNS server; empty keeps DHCP-provided DNS.
   const char* hostIp = "";  // Optional IPv4 literal for host; bypasses DNS lookup.
+  // Object-screen atmosphere: "nebula" (default) or "vapor". Text screens
+  // and all behaviour are identical; empty or unknown values use Nebula.
+  const char* uiTheme = "nebula";
   // Wyoming speech-to-text endpoint: plain TCP on the LAN, no TLS or
   // authentication. Empty wyomingHost disables voice; the typed flow is
   // unaffected. wyomingModel and wyomingLanguage are optional hints in the

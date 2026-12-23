@@ -41,6 +41,28 @@ class StubAudioSource final : public AudioSource {
   uint32_t pos_ = 0;  // Clip samples emitted since start.
 };
 
+// Non-thread-safe PCM ring buffer over caller-provided storage (no dynamic
+// allocation). Used by the ESP32 capture task, whose adapter locks around it;
+// the class itself is pure C++ and host-testable.
+class PcmRingBuffer {
+ public:
+  PcmRingBuffer(uint8_t* storage, std::size_t capacity);
+  // Appends whole 16-bit frames. When full, drops the oldest whole frames
+  // so the newest audio is kept. Returns bytes kept/written.
+  std::size_t write(const uint8_t* data, std::size_t bytes);
+  // Removes up to maxBytes, rounded down to whole 16-bit frames. Returns
+  // bytes copied.
+  std::size_t read(uint8_t* buffer, std::size_t maxBytes);
+  std::size_t available() const;
+  void clear();
+
+ private:
+  uint8_t* storage_;
+  std::size_t capacity_;
+  std::size_t head_ = 0;  // next read offset
+  std::size_t size_ = 0;  // bytes currently stored
+};
+
 enum class RecordAction { None, Start, Finish, Cancel };
 
 // Pure recording state machine fed debounced Talk/Previous edges, like

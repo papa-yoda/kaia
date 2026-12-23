@@ -1,5 +1,9 @@
 #include "display.h"
 
+#include <Arduino.h>
+
+#include <cstring>
+
 namespace bloke {
 namespace {
 
@@ -11,149 +15,143 @@ constexpr uint8_t kPinCs = 4;
 constexpr uint8_t kPinDc = 21;
 constexpr uint8_t kPinReset = 22;
 
-constexpr size_t kLineCount = 6;  // 64px tall panel, 10px font line height.
+constexpr unsigned long kFrameIntervalMs = 100;  // Design motion runs at 10 Hz.
+constexpr unsigned long kStartupFadeMs = 2000;   // Ball fades slowly.
+
+float smoothStep(float t) { return t * t * (3.0f - 2.0f * t); }
 
 }  // namespace
 
 OledDisplay::OledDisplay()
     : u8g2_(U8G2_R0, kPinClock, kPinData, kPinCs, kPinDc, kPinReset) {}
 
-bool OledDisplay::begin() {
-  const bool ok = u8g2_.begin();
-  u8g2_.setFont(u8g2_font_6x10_tf);
-  return ok;
+void OledDisplay::setTheme(UiTheme theme) {
+  theme_ = theme;
+  if (anim_ == Anim::Object) {
+    ui_.drawObject(theme_, mode_, tick_, amp_, reveal_);
+    pushFrame();
+  }
 }
 
-bool OledDisplay::fits(const std::string& line) {
-  return u8g2_.getUTF8Width(line.c_str()) <= u8g2_.getDisplayWidth();
-}
+bool OledDisplay::begin() { return u8g2_.begin(); }
 
-void OledDisplay::show(const std::string& text) {
-  u8g2_.clearBuffer();
-  drawLines(text, 0, kLineCount);
+void OledDisplay::pushFrame() {
+  std::memcpy(u8g2_.getBufferPtr(), ui_.buffer(), kUiBufferBytes);
   u8g2_.sendBuffer();
+  lastFrameMs_ = millis();
 }
 
-void OledDisplay::showStatus(const std::string& title,
-                             const std::string& body) {
-  u8g2_.clearBuffer();
-  const int lineHeight = u8g2_.getMaxCharHeight();
-  u8g2_.setDrawColor(1);
-  u8g2_.drawBox(0, 0, u8g2_.getDisplayWidth(), lineHeight);
-  std::string clipped = title;
-  while (!clipped.empty() && !fits(clipped)) {
-    clipped.pop_back();
-  }
-  u8g2_.setDrawColor(0);  // Black text on the white header bar.
-  u8g2_.drawUTF8(1, u8g2_.getAscent(), clipped.c_str());
-  u8g2_.setDrawColor(1);
-  drawLines(body, 1, kLineCount - 1);
-  u8g2_.sendBuffer();
+void OledDisplay::showObject(UiMode mode, float amp, float reveal) {
+  anim_ = Anim::Object;
+  objectActive_ = true;
+  mode_ = mode;
+  amp_ = amp;
+  reveal_ = reveal;
+  tick_ = 0;
+  ui_.drawObject(theme_, mode_, tick_, amp_, reveal_);
+  pushFrame();
 }
 
-void OledDisplay::drawLines(const std::string& text, size_t firstLine,
-                            size_t maxLines) {
-  bool truncated = false;
-  std::vector<std::string> lines = wrap(text, maxLines, truncated);
-  if (truncated && !lines.empty()) {
-    addEllipsis(lines.back());
-  }
-  const int lineHeight = u8g2_.getMaxCharHeight();
-  for (size_t i = 0; i < lines.size(); ++i) {
-    const int y = u8g2_.getAscent() +
-                  static_cast<int>(firstLine + i) * lineHeight;
-    u8g2_.drawUTF8(0, y, lines[i].c_str());
+void OledDisplay::showStartup() {
+  // Keep the visible pulse phase when Wi-Fi reconnects during startup.
+  if (anim_ == Anim::Startup) return;
+  anim_ = Anim::Startup;
+  objectActive_ = false;
+  tick_ = 0;
+  ui_.clear();
+  ui_.drawStartupBall(0, 1.0f);
+  pushFrame();
+}
+
+void OledDisplay::drawFadeIn(unsigned long now) {
+  const unsigned long elapsed = now - fadeStartedMs_;  // Wrap-safe.
+  float progress = elapsed >= kStartupFadeMs
+                       ? 1.0f
+                       : static_cast<float>(elapsed) / kStartupFadeMs;
+  const float blend = smoothStep(progress);
+  // Theme fades in from reveal 0 while the ball shrinks and dithers away.
+  ui_.drawObject(theme_, UiMode::Idle, tick_, 0.0f, blend);
+  ui_.drawStartupBall(tick_, 1.0f - blend);
+  pushFrame();
+  if (progress >= 1.0f) {
+    anim_ = Anim::Object;
+    objectActive_ = true;
+    mode_ = UiMode::Idle;
+    amp_ = 0.0f;
+    reveal_ = 1.0f;
   }
 }
 
-void OledDisplay::addEllipsis(std::string& line) {
-  while (!line.empty() && line.back() == ' ') {
-    line.pop_back();
-  }
-  while (!line.empty() && !fits(line + "...")) {
-    line.pop_back();
-  }
-  line += "...";
+void OledDisplay::finishStartup() {
+  if (anim_ == Anim::FadeIn || anim_ == Anim::Object) return;
+  anim_ = Anim::FadeIn;
+  objectActive_ = false;
+  mode_ = UiMode::Idle;
+  amp_ = 0.0f;
+  reveal_ = 1.0f;
+  // Keep tick_ so the ball's pulse continues from the same phase as the
+  // last startup frame; only the cross-fade clock starts now.
+  fadeStartedMs_ = millis();
+  ui_.clear();
+  ui_.drawStartupBall(tick_, 1.0f);
+  pushFrame();
 }
 
-std::vector<std::string> OledDisplay::wrap(const std::string& text,
-                                           size_t maxLines, bool& truncated) {
-  std::vector<std::string> lines;
-  truncated = false;
-  bool done = false;
-  std::string line;
+void OledDisplay::showThinking() { showObject(UiMode::Think, 0.0f, 1.0f); }
 
-  auto pushLine = [&]() {
-    if (lines.size() == maxLines) {
-      truncated = true;  // Content remains that no longer fits.
-      done = true;
-      return;
-    }
-    lines.push_back(line);
-    line.clear();
-  };
+void OledDisplay::showIdle() { showObject(UiMode::Idle, 0.0f, 1.0f); }
 
-  // Splits a word wider than the screen across whole lines, character-wise.
-  // Called with an empty current line; leaves the last piece in `line`.
-  auto charSplit = [&](const std::string& word) {
-    size_t start = 0;
-    while (!done && start < word.size()) {
-      size_t take = 0;
-      while (take < word.size() - start && fits(word.substr(start, take + 1))) {
-        ++take;
-      }
-      if (take == 0) {  // Not even one glyph fits; drop the rest.
-        truncated = true;
-        done = true;
-        return;
-      }
-      line = word.substr(start, take);
-      start += take;
-      if (start < word.size()) {
-        pushLine();
-      }
-    }
-  };
+void OledDisplay::showListening(float amp) { showObject(UiMode::Listen, amp, 1.0f); }
 
-  auto addWord = [&](const std::string& word) {
-    if (done || word.empty()) return;
-    if (!fits(word)) {
-      if (!line.empty()) pushLine();
-      if (!done) charSplit(word);
-      return;
-    }
-    if (line.empty()) {
-      line = word;
-      return;
-    }
-    const std::string candidate = line + ' ' + word;
-    if (fits(candidate)) {
-      line = candidate;
-    } else {
-      pushLine();
-      if (!done) line = word;
-    }
-  };
+void OledDisplay::setListenAmp(float amp) { amp_ = amp; }
 
-  std::string word;
-  for (const char c : text) {
-    if (done) break;
-    if (c == '\n') {
-      addWord(word);
-      word.clear();
-      if (!done) pushLine();  // Hard line break.
-    } else if (c == ' ' || c == '\t' || c == '\r') {
-      addWord(word);
-      word.clear();
-    } else {
-      word += c;
-    }
+void OledDisplay::showMessage(const std::vector<std::string>& lines) {
+  anim_ = Anim::None;
+  objectActive_ = false;
+  ui_.drawMessage(lines);
+  pushFrame();
+}
+
+void OledDisplay::showText(const std::string& text) {
+  anim_ = Anim::None;
+  objectActive_ = false;
+  ui_.drawText(text);
+  pushFrame();
+}
+
+void OledDisplay::showResult(const std::string& output) {
+  const UiMessage message = classifyOutput(output);
+  if (message.wrap) {
+    showText(message.text);
+  } else {
+    showMessage(message.lines);
   }
-  if (!done) {
-    addWord(word);
-    if (!done && !line.empty()) pushLine();
+}
+
+void OledDisplay::off() {
+  anim_ = Anim::None;
+  objectActive_ = false;
+  ui_.clear();
+  pushFrame();
+}
+
+void OledDisplay::tick() {
+  if (anim_ == Anim::None) return;
+  const unsigned long now = millis();
+  const unsigned long elapsed = now - lastFrameMs_;  // Wrap-safe.
+  if (elapsed < kFrameIntervalMs) return;
+  // Advance by elapsed 10 Hz frames so a stalled loop slows drawing, not time.
+  tick_ += static_cast<uint32_t>(elapsed / kFrameIntervalMs);
+  if (anim_ == Anim::Startup) {
+    ui_.clear();
+    ui_.drawStartupBall(tick_, 1.0f);
+    pushFrame();
+  } else if (anim_ == Anim::FadeIn) {
+    drawFadeIn(now);
+  } else {
+    ui_.drawObject(theme_, mode_, tick_, amp_, reveal_);
+    pushFrame();
   }
-  return lines;
 }
 
 }  // namespace bloke

@@ -21,6 +21,7 @@ static bloke::Settings configuredSettings() {
                                // empty keeps the DHCP-provided DNS server.
   settings.hostIp = "";        // Optional IPv4 literal for host (e.g. "192.168.86.10");
                                // bypasses DNS; TLS still verifies host's certificate.
+  settings.uiTheme = "nebula";  // "nebula" (default) or "vapor" object screen.
   // Wyoming speech-to-text: plain LAN TCP, no TLS or authentication.
   // Empty wyomingHost disables voice; the typed flow still works.
   settings.wyomingHost = "";      // DNS hostname or IPv4 of a Wyoming server.
