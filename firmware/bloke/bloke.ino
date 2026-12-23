@@ -5,8 +5,10 @@
 #include <ctime>
 #include <esp_sntp.h>
 
+#include "audio.h"
 #include "chat.h"
 #include "display.h"
+#include "stt.h"
 
 #if __has_include("secrets.h")
 #include "secrets.h"
@@ -377,6 +379,163 @@ class HttpsTransport final : public bloke::Transport {
 
 HttpsTransport transport;
 bloke::Session session(settings, transport);
+
+// Voice path (v0.0.4a): holding Talk with nothing staged records from the
+// audio stub and streams PCM straight to a Wyoming speech-to-text server over
+// plain LAN TCP. The typed hold-to-send path above is unchanged.
+bloke::StubAudioSource audioSource;
+bloke::Recorder recorder(audioSource);
+WiFiClient wyomingClient;
+enum class VoiceState { Idle, Recording };
+VoiceState voiceState = VoiceState::Idle;
+unsigned long recordStartedMs = 0;
+
+constexpr std::size_t kAudioChunkBytes = 1024;  // 512 samples = 32 ms.
+constexpr int kWyomingConnectTimeoutMs = 3000;
+constexpr unsigned long kTranscriptDeadlineMs = 30000;
+
+bool voiceEnabled() {
+  return bloke::validSettings(settings) && settings.wyomingHost &&
+         *settings.wyomingHost;
+}
+
+bool writeAll(const uint8_t* data, std::size_t size) {
+  std::size_t sent = 0;
+  while (sent < size) {
+    if (!wyomingClient.connected()) return false;
+    const std::size_t n = wyomingClient.write(data + sent, size - sent);
+    if (!n) return false;
+    sent += n;
+  }
+  return true;
+}
+
+bool writeAll(const std::string& frame) {
+  return writeAll(reinterpret_cast<const uint8_t*>(frame.data()),
+                  frame.size());
+}
+
+// A failure while recording happens before audio-stop: the server cannot
+// have a complete stream, so the clip is provably Not sent.
+void failVoice() {
+  voiceState = VoiceState::Idle;
+  recorder.previousPressed();
+  wyomingClient.stop();
+  printAndShow(bloke::failedTranscription(false).message);
+}
+
+// Press: start capture, connect, send transcribe + audio-start.
+void startVoice() {
+  if (recorder.talkChanged(true) != bloke::RecordAction::Start) {
+    display.show("Audio source\nunavailable.");
+    return;
+  }
+  if (!wyomingClient.connect(settings.wyomingHost, settings.wyomingPort,
+                             kWyomingConnectTimeoutMs)) {
+    failVoice();
+    return;
+  }
+  if (!writeAll(bloke::wyomingTranscribe(settings.wyomingModel,
+                                         settings.wyomingLanguage)) ||
+      !writeAll(bloke::wyomingAudioStart())) {
+    failVoice();
+    return;
+  }
+  voiceState = VoiceState::Recording;
+  recordStartedMs = millis();
+  Serial.println("Recording. Release Talk to transcribe; Previous cancels.");
+  display.show("Recording...\nRelease to send\nPrevious cancels");
+}
+
+// While holding: stream PCM chunks as audio-chunk events, paced in real time.
+void pumpVoice() {
+  if (!wyomingClient.connected()) {
+    failVoice();
+    return;
+  }
+  const unsigned long elapsedMs = millis() - recordStartedMs;  // Wrap-safe.
+  const uint64_t dueBytes =
+      static_cast<uint64_t>(elapsedMs) * bloke::kAudioBytesPerSecond / 1000;
+  uint8_t pcm[kAudioChunkBytes];
+  while (recorder.streamed() < dueBytes) {
+    const std::size_t bytes = recorder.read(pcm, sizeof(pcm));
+    if (!bytes) break;
+    if (!writeAll(bloke::wyomingAudioChunk(pcm, bytes))) {
+      failVoice();
+      return;
+    }
+  }
+}
+
+// Release: end the stream with audio-stop, read events until the transcript,
+// stage it through the same Session path as a typed line and send it once.
+void finishVoice() {
+  voiceState = VoiceState::Idle;
+  recorder.talkChanged(false);  // Finish: capture stops exactly once.
+  display.show("Sending...");
+  // Once audio-stop has left, every further failure is Delivery unknown.
+  if (!writeAll(bloke::wyomingAudioStop())) {
+    wyomingClient.stop();
+    printAndShow(bloke::failedTranscription(false).message);
+    return;
+  }
+  Serial.println("Audio sent. Waiting for transcript.");
+  bloke::WyomingParser parser;
+  std::string transcriptData;
+  bool transportFailed = false;
+  const unsigned long deadline = millis() + kTranscriptDeadlineMs;
+  char received[512];
+  while (transcriptData.empty() && !transportFailed &&
+         static_cast<long>(millis() - deadline) < 0) {
+    const int n =
+        wyomingClient.read(reinterpret_cast<uint8_t*>(received),
+                           sizeof(received));
+    if (n > 0) {
+      parser.feed(received, static_cast<std::size_t>(n));
+      bloke::WyomingEvent event;
+      while (parser.next(event)) {
+        // transcript-start/chunk/stop and unknown events are ignored.
+        if (event.type == "transcript") transcriptData = event.data;
+      }
+      transportFailed = parser.failed();
+    } else if (!wyomingClient.connected()) {
+      transportFailed = true;
+    } else {
+      delay(1);
+    }
+  }
+  wyomingClient.stop();
+  if (transcriptData.empty()) {
+    // Includes a clean stream with no transcript: the audio left the device,
+    // so the outcome is unknowable either way.
+    printAndShow(bloke::failedTranscription(true).message);
+    return;
+  }
+  const bloke::Transcription transcription =
+      bloke::transcriptFromData(transcriptData);
+  if (!transcription.ok) {
+    printAndShow(transcription.message);
+    return;
+  }
+  Serial.print("Transcript: ");
+  Serial.println(transcription.transcript.c_str());
+  for (char byte : transcription.transcript) session.receive(byte);
+  session.receive('\n');
+  if (!session.hasStaged()) {  // Rejected by input validation.
+    printAndShow("Invalid reply. No automatic resend.\n");
+    return;
+  }
+  printAndShow(session.sendStaged());
+}
+
+// Previous while recording: close without audio-stop; the server discards
+// the unfinished stream. Nothing counts as sent.
+void cancelVoice() {
+  voiceState = VoiceState::Idle;
+  recorder.previousPressed();
+  wyomingClient.stop();
+  printAndShow("Cancelled.\n");
+}
 }  // namespace
 
 void setup() {
@@ -428,27 +587,36 @@ void loop() {
     display.showStatus("Ready", "Type a question\non Serial, then\nhold Talk to send.");
   }
 
-  // Talk/Previous edges; the controller guarantees a hold sends at most once.
+  // Talk/Previous edges. A staged line keeps the typed hold-to-send flow;
+  // with nothing staged, Talk records and streams to the Wyoming server.
   bool pressed = false;
   if (talkButton.poll(pressed)) {
     if (pressed) {
       talkController.talkChanged(true, session.hasStaged());
       if (session.hasStaged()) {
         display.show("Hold Talk\nRelease to send\nPrevious cancels");
+      } else if (voiceEnabled()) {
+        startVoice();
       } else {
         display.show("Type a question first.");
       }
+    } else if (voiceState == VoiceState::Recording) {
+      finishVoice();
     } else if (talkController.talkChanged(false, session.hasStaged()) ==
                bloke::TalkAction::Send) {
       display.show("Sending...");
       printAndShow(session.sendStaged());
     }
   }
-  if (previousButton.poll(pressed) && pressed &&
-      talkController.previousPressed(session.hasStaged()) ==
-          bloke::TalkAction::Cancel) {
-    printAndShow(session.cancelStaged());
+  if (previousButton.poll(pressed) && pressed) {
+    if (voiceState == VoiceState::Recording) {
+      cancelVoice();
+    } else if (talkController.previousPressed(session.hasStaged()) ==
+               bloke::TalkAction::Cancel) {
+      printAndShow(session.cancelStaged());
+    }
   }
+  if (voiceState == VoiceState::Recording) pumpVoice();
 
   while (Serial.available() > 0) {
     printAndShow(session.receive(static_cast<char>(Serial.read())));

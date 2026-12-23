@@ -21,6 +21,12 @@ static bloke::Settings configuredSettings() {
                                // empty keeps the DHCP-provided DNS server.
   settings.hostIp = "";        // Optional IPv4 literal for host (e.g. "192.168.86.10");
                                // bypasses DNS; TLS still verifies host's certificate.
+  // Wyoming speech-to-text: plain LAN TCP, no TLS or authentication.
+  // Empty wyomingHost disables voice; the typed flow still works.
+  settings.wyomingHost = "";      // DNS hostname or IPv4 of a Wyoming server.
+  settings.wyomingPort = 10300;   // wyoming-whisper's default port.
+  settings.wyomingModel = "";     // Optional; empty lets the server choose.
+  settings.wyomingLanguage = "";  // Optional (e.g. "en"); empty: server default.
   // settings.rootCa = R"PEM(-----BEGIN CERTIFICATE-----
   // ... complete trusted root CA, obtained securely from its issuer ...
   // -----END CERTIFICATE-----

@@ -18,3 +18,4 @@ coverage/
 *.sqlite*
 *.db
 .DS_Store
+design/wiring/build/

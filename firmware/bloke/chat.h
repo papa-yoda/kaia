@@ -31,6 +31,14 @@ struct Settings {
   const char* rootCa = "";
   const char* dns1 = "";  // Optional static DNS server; empty keeps DHCP-provided DNS.
   const char* hostIp = "";  // Optional IPv4 literal for host; bypasses DNS lookup.
+  // Wyoming speech-to-text endpoint: plain TCP on the LAN, no TLS or
+  // authentication. Empty wyomingHost disables voice; the typed flow is
+  // unaffected. wyomingModel and wyomingLanguage are optional hints in the
+  // transcribe event; empty lets the server use its own defaults.
+  const char* wyomingHost = "";
+  uint16_t wyomingPort = 10300;
+  const char* wyomingModel = "";
+  const char* wyomingLanguage = "";
 };
 
 bool validSettings(const Settings& settings);

@@ -7,7 +7,8 @@ Start with USB power and a computer. No battery or case is needed through v0.4. 
 - **v0.0.1 — Ask by typing.** Type a question over USB. The ESP32 sends it to an agent over Wi-Fi and returns the reply to your computer. With Wi-Fi off, expect “Not sent.”
 - **v0.0.2 — Read on screen.** Check that the OLED shows the same short reply without cutting off text.
 - **v0.0.3 — Try the buttons.** Hold Talk and release to send a typed question once. Press Previous while holding Talk to cancel.
-- **v0.0.4 — Speak.** Ask a question aloud and read the reply. Check that cancelling discards the recording. Use the owned Waveshare WM8960 HAT as a bench microphone; the finished device keeps the SPH0645.
+- **v0.0.4a — Speak, stubbed.** Hold Talk to stream a built-in spoken question to Whisper, send the transcript and read the reply. Implemented and bench-verified; needs no microphone, pins or new parts. Check that cancelling discards the stream.
+- **v0.0.4b — Real microphone.** Connect the SPH0645 I²S mic, confirm 16 kHz capture and repeat the same test. I²S pins are assigned here. The owned WM8960 HAT may stand in as a bench microphone, and as the bench speaker for v0.1 and v0.3; the finished device keeps the SPH0645 and MAX98357A.
 - **v0.1 — Run a command.** Hear a tone and see Hermes’s status and result. If Wi-Fi drops before confirmation, show “Delivery unknown” without resending.
 - **v0.2 — Follow up and lock Talk.** Browse and reopen conversations. Locking mid-recording discards the clip. Unlocking never starts a recording.
 - **v0.3 — Listen.** Hold Next to play or pause a detailed reply. Check volume control and confirm recording pauses playback. Never autoplay.
@@ -32,10 +33,10 @@ Start with USB power and a computer. No battery or case is needed through v0.4. 
 | v0.0.2 | 1 | Breadboard | Owned — check board width and header clearance |
 | v0.0.2 | 1 set | Male-to-male jumper wires | Owned — need accessible breadboard holes beside the headers |
 | v0.0.3 | 2 | Talk and Previous buttons | Owned — confirm momentary action |
-| v0.0.4 | 1 | Waveshare WM8960 Audio HAT | Owned — bench-only microphone (v0.0.4) and speaker output (v0.1). Not in the finished device. 65 × 30 mm; onboard 24 MHz clock and 3.3 V regulator from 5 V. Power check pending. |
-| v0.0.4 | 1 | [Adafruit #3421](https://www.adafruit.com/product/3421) SPH0645LM4H I²S microphone | Needed — final microphone |
+| v0.0.4b | 1 | [Adafruit #3421](https://www.adafruit.com/product/3421) SPH0645LM4H I²S microphone | Needed — final microphone; verify board support. Not required to start v0.0.4a. |
+| v0.0.4b · bench | 1 | Waveshare WM8960 Audio HAT | Owned — optional bench audio only (mic in, speaker out); not in the finished device. Power check pending. |
 | v0.1 | 1 | 1 W, 8 Ω magnetic speaker, 15 × 24 mm | Owned — use one of two for tones and speech |
-| v0.1 | 1 | [Adafruit #3006](https://www.adafruit.com/product/3006) MAX98357A mono I²S amplifier | Needed — final amplifier; qualified review of the 1 W output limit before connection |
+| v0.1 | 1 | [Adafruit #3006](https://www.adafruit.com/product/3006) MAX98357A mono I²S amplifier | Needed — qualified review of the 1 W output limit before connection |
 | v0.2 | 1 | Next button | Owned — use a third momentary switch if suitable |
 | v0.2 | 1 | [Adafruit #805](https://www.adafruit.com/product/805) SPDT slide switch | Needed — Talk lock |
 | v1.0 · USB-C power | 1 set | USB-C charging, power switching and regulation, if not built in | Deferred |
@@ -44,6 +45,6 @@ Start with USB power and a computer. No battery or case is needed through v0.4. 
 | v1.0 · Fit | 1 | Sample panel for controls, screen and USB-C port | Deferred |
 | v1.0 · Case | 1 set | Enclosure, mounts and fasteners | Deferred |
 
-The Waveshare HAT is a bench stand-in only. Keep WM8960 setup and its pins behind one audio module so the final SPH0645 + MAX98357A swap changes only that layer; see [bench audio wiring](SOURCES.md).
+Bench wiring plans live in `design/wiring/` as WireViz YAML and render with `bash scripts/wiring.sh`; pin evidence stays in [source records](SOURCES.md).
 
 **Before building:** This is a plan, not a tested parts list. Confirm the exact board and display, available pins, connections and power limits against [source records](SOURCES.md). Get approval before purchases or physical work, including printing and powering up. Have a qualified reviewer check each setup’s power limits, protection, charging, load sharing and heat before powering it.

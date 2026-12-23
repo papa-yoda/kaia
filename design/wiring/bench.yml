@@ -1,0 +1,84 @@
+# bloke bench wiring, full layout: ESP32 with OLED, Talk/Previous buttons,
+# Waveshare WM8960 Audio HAT (bench audio) and one 1 W 8 ohm speaker.
+# Sources: design/SOURCES.md and the pin constants in firmware/bloke.
+# ESP32 pin names match the board silkscreen: Dnn = GPIOnn; TX2 = GPIO17
+# (and RX2 = GPIO16). The HAT takes 5 V from the ESP32 VIN (5 V) pin, with
+# grounds joined at HAT pin 6 / ESP32 GND. HAT 3.3 V pins 1 and 17 stay open.
+# Bench only: check the USB 5 V rail under load before driving the speaker.
+# Render: bash scripts/wiring.sh bench
+
+connectors:
+  ESP32:
+    type: ELEGOO ESP32 DevKit V1
+    notes: USB powered; feeds the HAT 5 V from VIN.
+    show_pincount: false
+    pins: [D32, D33, D26, D25, D27, D13,
+           D18, D23, D22, D21, D4,
+           D19, TX2,
+           3V3, GND, VIN]
+    pinlabels: [SDA, SCL, BCLK, LRCLK, ADC, DAC,
+                CLK, MOSI, RES, DC, CS,
+                TALK, PREV,
+                "", "", 5V]
+
+  WM8960:
+    type: Waveshare WM8960 Audio HAT (40-pin header + left speaker out)
+    show_pincount: false
+    pins: [3, 5, 12, 35, 38, 40, 2, 4, 6, LP, LN]
+    pinlabels: [SDA, SCL, BCLK, LRCLK, ADC, DAC, 5V, 5V, GND]
+
+  OLED:
+    type: Inland 1.3-inch OLED (SH1106, 7-pin SPI)
+    show_pincount: false
+    pins: [GND, VCC, CLK, MOSI, RES, DC, CS]
+
+  TALK_BTN:
+    type: Talk button
+    show_pincount: false
+    pins: [D19, GND]
+
+  PREV_BTN:
+    type: Previous button
+    show_pincount: false
+    pins: [TX2, GND]
+
+  SPEAKER:
+    type: 1 W 8 ohm speaker
+    notes: Check the USB 5 V rail under load before playback.
+    show_pincount: false
+    pins: [SPK+, SPK-]
+
+connections:
+  # OLED
+  - [OLED: [GND], --, ESP32: [GND]]
+  - [OLED: [VCC], --, ESP32: [3V3]]
+  - [OLED: [CLK], --, ESP32: [D18]]
+  - [OLED: [MOSI], --, ESP32: [D23]]
+  - [OLED: [RES], --, ESP32: [D22]]
+  - [OLED: [DC], --, ESP32: [D21]]
+  - [OLED: [CS], --, ESP32: [D4]]
+  # Buttons (internal pull-ups, switch to GND)
+  - [TALK_BTN: [D19], --, ESP32: [D19]]
+  - [TALK_BTN: [GND], --, ESP32: [GND]]
+  - [PREV_BTN: [TX2], --, ESP32: [TX2]]
+  - [PREV_BTN: [GND], --, ESP32: [GND]]
+  # # WM8960 HAT signals
+  # - [WM8960: [3], --, ESP32: [D32]]
+  # - [WM8960: [5], --, ESP32: [D33]]
+  # - [WM8960: [12], --, ESP32: [D26]]
+  # - [WM8960: [35], --, ESP32: [D25]]
+  # - [WM8960: [38], --, ESP32: [D27]]
+  # - [WM8960: [40], --, ESP32: [D13]]
+  # # Ground and 5 V (single USB supply through the ESP32 VIN pin)
+  # - [WM8960: [6], --, ESP32: [GND]]
+  # - [WM8960: [2], --, ESP32: [VIN]]
+  # - [WM8960: [4], --, ESP32: [VIN]]
+  # # Single 1 W speaker on the left channel
+  # - [WM8960: [LP], --, SPEAKER: [SPK+]]
+  # - [WM8960: [LN], --, SPEAKER: [SPK-]]
+
+# Draw each jumper as a plain solid line (WireViz mate arrows default to dashed).
+tweak:
+  override:
+    edge:
+      style: bold
