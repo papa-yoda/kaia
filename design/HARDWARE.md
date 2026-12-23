@@ -1,4 +1,4 @@
-# bloke — hardware roadmap
+# kaia — hardware roadmap
 
 ## Development phases
 

@@ -1,4 +1,4 @@
-# Hardware engineering — bloke
+# Hardware engineering — kaia
 
 Apply the root `AGENTS.md` too. Use `hardware-design-plan` before CAD. `sri` owns fit, mechanical design, tolerances, assembly and manufacturability. `monet` independently reviews form, controls and ergonomics using real renders or photos. `developer` owns device interfaces and firmware; `infra` owns OS and recovery. Lead resolves conflicts and independently checks calculations.
 

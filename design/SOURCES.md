@@ -1,4 +1,4 @@
-# bloke — component and model sources
+# kaia — component and model sources
 
 ## Owned inventory
 

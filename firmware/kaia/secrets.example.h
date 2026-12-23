@@ -7,8 +7,8 @@
 // With no secrets.h, the sketch stays unconfigured and does not enable Wi-Fi.
 // Keep rootCa empty until you install the endpoint's real trusted root CA.
 // Do not use setInsecure(), a server leaf certificate, or a placeholder CA.
-static bloke::Settings configuredSettings() {
-  bloke::Settings settings;
+static kaia::Settings configuredSettings() {
+  kaia::Settings settings;
   settings.ssid = "";          // Wi-Fi network name.
   settings.wifiPassword = "";  // Empty only for an intentionally open network.
   settings.host = "";          // DNS hostname only, without https:// or a path.

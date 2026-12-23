@@ -5,7 +5,7 @@
 *.pem
 *.log
 .local/
-/firmware/bloke/secrets.h
+/firmware/kaia/secrets.h
 .venv/
 __pycache__/
 .pytest_cache/

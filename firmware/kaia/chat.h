@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-namespace bloke {
+namespace kaia {
 
 constexpr std::size_t kMaxInputBytes = 512;
 enum class LineEvent { None, Ready, Rejected };
@@ -95,4 +95,4 @@ class TalkController {
   bool holding_ = false;
 };
 
-}  // namespace bloke
+}  // namespace kaia

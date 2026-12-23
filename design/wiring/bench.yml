@@ -1,6 +1,6 @@
-# bloke v0.0.4b bench microphone: ESP32 with OLED, Talk/Previous buttons,
+# kaia v0.0.4b bench microphone: ESP32 with OLED, Talk/Previous buttons,
 # and the Waveshare WM8960 Audio HAT's onboard mics. No speaker is wired.
-# Sources: design/SOURCES.md and the pin constants in firmware/bloke.
+# Sources: design/SOURCES.md and the pin constants in firmware/kaia.
 # ESP32 pin names match the board silkscreen: Dnn = GPIOnn; TX2 = GPIO17.
 # The HAT takes 5 V from ESP32 VIN, with grounds joined at HAT pin 6 / ESP32 GND.
 # HAT 3.3 V pins 1 and 17 stay open. Never wire the HAT and SPH0645 at once.

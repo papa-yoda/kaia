@@ -1,4 +1,4 @@
-# bloke
+# kaia
 
 A pocket voice assistant. For v0.0.4b, the ESP32 records a spoken question from an I2S microphone, streams it to the homelab Whisper service, asks the agent and shows the reply on the 1.3-inch OLED and serial. The bench build uses the owned Waveshare WM8960 Audio HAT's onboard mics; the finished device uses an SPH0645. The computer supplies USB power and a serial console. A typed question over serial still works as a bench fallback. The battery and enclosure come later.
 
@@ -15,11 +15,11 @@ bash scripts/ui-preview.sh       # host-rendered Nebula/Vapor screens -> design/
 
 `ui-preview.sh` needs Python 3 with Pillow. The screen previews come from the same `ui.cpp` renderer the firmware uses; they are not physical OLED validation.
 
-The default build uses Arduino CLI 1.6.1, ESP32 core 3.3.4, ArduinoJson 7.4.2, U8g2 2.36.19 and SparkFun WM8960 Arduino Library 1.0.6. Output: `.local/build/bloke.ino.bin`.
+The default build uses Arduino CLI 1.6.1, ESP32 core 3.3.4, ArduinoJson 7.4.2, U8g2 2.36.19 and SparkFun WM8960 Arduino Library 1.0.6. Output: `.local/build/kaia.ino.bin`.
 
 ## Configure a bench build
 
-Copy `firmware/bloke/secrets.example.h` to `firmware/bloke/secrets.h` if it does not already exist. Set the Wi-Fi credentials, the chat endpoint (hostname, port, path, model, token if required and trusted root CA) and the Wyoming speech-to-text endpoint (`wyomingHost`, `wyomingPort`, default 10300; optional `wyomingModel` and `wyomingLanguage`). Leave `wyomingHost` empty to disable voice and use the typed line only. Wyoming is plain TCP without TLS or a token, so keep it on your LAN. `uiTheme` selects the animated object screen: `"nebula"` (default) or `"vapor"`; text screens and behaviour are the same in both.
+Copy `firmware/kaia/secrets.example.h` to `firmware/kaia/secrets.h` if it does not already exist. Set the Wi-Fi credentials, the chat endpoint (hostname, port, path, model, token if required and trusted root CA) and the Wyoming speech-to-text endpoint (`wyomingHost`, `wyomingPort`, default 10300; optional `wyomingModel` and `wyomingLanguage`). Leave `wyomingHost` empty to disable voice and use the typed line only. Wyoming is plain TCP without TLS or a token, so keep it on your LAN. `uiTheme` selects the animated object screen: `"nebula"` (default) or `"vapor"`; text screens and behaviour are the same in both.
 
 If the ESP32 cannot resolve a `.local` hostname, set `hostIp` to the server's LAN address: TCP uses that address while TLS still verifies `host`. An optional `dns1` sets a static DNS server. Rebuild. Keep the local header and compiled files private: credentials are embedded in the firmware.
 

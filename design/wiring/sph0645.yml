@@ -1,4 +1,4 @@
-# bloke v0.0.4b final-mic variant: Adafruit SPH0645 (3.3 V only).
+# kaia v0.0.4b final-mic variant: Adafruit SPH0645 (3.3 V only).
 # Uses the same I2S pins as the WM8960 bench HAT; never wire both at once.
 # SEL low = left channel. Check 1.024 MHz BCLK on board.
 # Source: design/SOURCES.md. Render: bash scripts/wiring.sh sph0645

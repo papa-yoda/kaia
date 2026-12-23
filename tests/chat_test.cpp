@@ -13,26 +13,26 @@
     }                                                                         \
   } while (false)
 
-struct FakeTransport : bloke::Transport {
+struct FakeTransport : kaia::Transport {
   bool connected = false;
   int calls = 0;
   std::string request;
-  bloke::HttpResult result;
+  kaia::HttpResult result;
   bool online() override { return connected; }
-  bloke::HttpResult post(const bloke::Settings&, const std::string& body) override {
+  kaia::HttpResult post(const kaia::Settings&, const std::string& body) override {
     ++calls;
     request = body;
     return result;
   }
 };
 
-std::string type(bloke::Session& session, const std::string& bytes) {
+std::string type(kaia::Session& session, const std::string& bytes) {
   std::string output;
   for (char byte : bytes) output += session.receive(byte);
   return output;
 }
 
-const bloke::Settings configured{"test-wifi", "", "agent.example.com", 443,
+const kaia::Settings configured{"test-wifi", "", "agent.example.com", 443,
                                  "/v1/chat/completions", "test-model", "test-token",
                                  "-----BEGIN CERTIFICATE-----\ntest-only\n-----END CERTIFICATE-----"};
 
@@ -40,7 +40,7 @@ void staging() {
   FakeTransport transport;
   transport.connected = true;
   transport.result = {200, R"({"choices":[{"message":{"content":"ok"}}]})"};
-  bloke::Session session(configured, transport);
+  kaia::Session session(configured, transport);
   CHECK(session.sendStaged() == "");
   CHECK(session.cancelStaged() == "Nothing to cancel.\n");
   CHECK(type(session, "first\n") == "Staged. Hold Talk and release to send.\n");
@@ -60,7 +60,7 @@ void staging() {
 
 void offline() {
   FakeTransport transport;
-  bloke::Session session(configured, transport);
+  kaia::Session session(configured, transport);
   CHECK(type(session, "hello") == "");
   CHECK(type(session, "\n") == "Staged. Hold Talk and release to send.\n");
   CHECK(session.hasStaged());
@@ -72,8 +72,8 @@ void offline() {
   transport.connected = true;
   CHECK(session.sendStaged() == "");
   CHECK(transport.calls == 0);  // Reconnecting cannot replay the discarded line.
-  bloke::Settings empty;
-  bloke::Session unconfigured(empty, transport);
+  kaia::Settings empty;
+  kaia::Session unconfigured(empty, transport);
   CHECK(type(unconfigured, "hello\n") == "Not sent. Configure secrets.h.\n");
   CHECK(!unconfigured.hasStaged());
   CHECK(unconfigured.sendStaged() == "");
@@ -86,7 +86,7 @@ void success() {
   FakeTransport transport;
   transport.connected = true;
   transport.result = {200, R"({"choices":[{"message":{"content":"hello\nworld ☀"}}]})"};
-  bloke::Session session(configured, transport);
+  kaia::Session session(configured, transport);
   CHECK(type(session, "say \"hi\" \\ ☀\r\n") == "Staged. Hold Talk and release to send.\n");
   CHECK(session.staged() == "say \"hi\" \\ ☀");
   CHECK(transport.calls == 0);  // Nothing leaves before Talk releases.
@@ -114,7 +114,7 @@ void success() {
 void failures() {
   FakeTransport transport;
   transport.connected = true;
-  bloke::Session session(configured, transport);
+  kaia::Session session(configured, transport);
   transport.result = {-1, "private transport detail"};
   CHECK(type(session, "uncertain\n") == "Staged. Hold Talk and release to send.\n");
   CHECK(session.sendStaged() == "Delivery unknown. Check agent before repeating.\n");
@@ -148,7 +148,7 @@ void failures() {
 void malformed() {
   FakeTransport transport;
   transport.connected = true;
-  bloke::Session session(configured, transport);
+  kaia::Session session(configured, transport);
   const char* bodies[] = {
       "not json", "{", "null", "[]", "{}", R"({"choices":[]})",
       R"({"choices":[{}]})", R"({"choices":[{"message":{}}]})",
@@ -177,8 +177,8 @@ void overflow() {
   FakeTransport transport;
   transport.connected = true;
   transport.result = {200, R"({"choices":[{"message":{"content":"ok"}}]})"};
-  bloke::Session session(configured, transport);
-  const std::string limit(bloke::kMaxInputBytes, 'x');
+  kaia::Session session(configured, transport);
+  const std::string limit(kaia::kMaxInputBytes, 'x');
   CHECK(type(session, limit + "\n") == "Staged. Hold Talk and release to send.\n");
   CHECK(session.sendStaged() == "Reply:\nok\n");
   CHECK(type(session, limit + "\r\n") == "Staged. Hold Talk and release to send.\n");
@@ -209,8 +209,8 @@ void overflow() {
 }
 
 void talk() {
-  using bloke::TalkAction;
-  bloke::TalkController controller;
+  using kaia::TalkAction;
+  kaia::TalkController controller;
   // Talk press without a staged line never holds, even if a line stages mid-press.
   CHECK(controller.talkChanged(true, false) == TalkAction::None);
   CHECK(controller.talkChanged(false, false) == TalkAction::None);
@@ -230,9 +230,9 @@ void talk() {
   CHECK(controller.previousPressed(false) == TalkAction::None);
   {
     FakeTransport transport;
-    bloke::Session session(configured, transport);
+    kaia::Session session(configured, transport);
     CHECK(type(session, "keep\n") == "Staged. Hold Talk and release to send.\n");
-    bloke::TalkController idle;
+    kaia::TalkController idle;
     CHECK(idle.previousPressed(true) == TalkAction::None);
     CHECK(session.hasStaged());
     CHECK(session.staged() == "keep");  // Untouched: no cancel was requested.
@@ -257,18 +257,18 @@ int main() {
   overflow();
   talk();
   success();
-  bloke::LineInput input;
-  CHECK(input.push('h') == bloke::LineEvent::None);
-  CHECK(input.push('i') == bloke::LineEvent::None);
-  CHECK(input.push('\r') == bloke::LineEvent::None);
-  CHECK(input.push('\n') == bloke::LineEvent::Ready);
+  kaia::LineInput input;
+  CHECK(input.push('h') == kaia::LineEvent::None);
+  CHECK(input.push('i') == kaia::LineEvent::None);
+  CHECK(input.push('\r') == kaia::LineEvent::None);
+  CHECK(input.push('\n') == kaia::LineEvent::Ready);
   CHECK(input.text() == "hi");
-  CHECK(input.push('\n') == bloke::LineEvent::None);
-  CHECK(input.push(' ') == bloke::LineEvent::None);
-  CHECK(input.push('\t') == bloke::LineEvent::None);
-  CHECK(input.push('\n') == bloke::LineEvent::None);
-  CHECK(input.push('x') == bloke::LineEvent::None);
-  CHECK(input.push('\n') == bloke::LineEvent::Ready);
+  CHECK(input.push('\n') == kaia::LineEvent::None);
+  CHECK(input.push(' ') == kaia::LineEvent::None);
+  CHECK(input.push('\t') == kaia::LineEvent::None);
+  CHECK(input.push('\n') == kaia::LineEvent::None);
+  CHECK(input.push('x') == kaia::LineEvent::None);
+  CHECK(input.push('\n') == kaia::LineEvent::Ready);
   CHECK(input.text() == "x");
   std::cout << "PASS serial: LF/CRLF, blank lines, fresh next line\n";
 }

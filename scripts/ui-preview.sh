@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
-scratch="$(mktemp -d "${TMPDIR:-$PWD/.local}/bloke-ui-preview.XXXXXX")"
+scratch="$(mktemp -d "${TMPDIR:-$PWD/.local}/kaia-ui-preview.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -Wpedantic -Werror \
-  -I firmware/bloke tests/ui_preview.cpp firmware/bloke/ui.cpp \
+  -I firmware/kaia tests/ui_preview.cpp firmware/kaia/ui.cpp \
   -o "$scratch/ui-preview"
 "$scratch/ui-preview" "$scratch"
 mkdir -p design/ui/shots

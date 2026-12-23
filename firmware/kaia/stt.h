@@ -6,7 +6,7 @@
 
 #include "audio.h"
 
-namespace bloke {
+namespace kaia {
 
 // Bounds for incoming Wyoming events: the newline-terminated JSON header
 // line, its optional JSON data block and any binary payload are all capped.
@@ -62,4 +62,4 @@ Transcription failedTranscription(bool audioStopSent);
 // Malformed JSON, missing, non-string or empty text is an invalid reply.
 Transcription transcriptFromData(const std::string& dataJson);
 
-}  // namespace bloke
+}  // namespace kaia

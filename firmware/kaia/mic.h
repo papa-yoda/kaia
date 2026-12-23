@@ -12,7 +12,7 @@
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 
-namespace bloke {
+namespace kaia {
 
 // Captures 16 kHz mono 16-bit PCM from an INMP441/SPH0645-class I2S mic
 // (or a WM8960 bench codec, auto-detected on I2C) into a ring buffer on a
@@ -60,4 +60,4 @@ class I2sAudioSource final : public AudioSource {
   bool i2s_installed_ = false;
 };
 
-}  // namespace bloke
+}  // namespace kaia

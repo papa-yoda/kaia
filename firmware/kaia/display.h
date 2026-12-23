@@ -7,9 +7,9 @@
 
 #include "ui.h"
 
-namespace bloke {
+namespace kaia {
 
-// Inland 1.3" 128x64 SH1106 OLED on 4-wire SPI, rendering the bloke designs
+// Inland 1.3" 128x64 SH1106 OLED on 4-wire SPI, rendering the kaia designs
 // (design/ui/screens.html and design/ui/explore.html) through UiRenderer
 // frames. Software SPI is deliberate: GPIO19 is the Talk button, so the
 // hardware SPI constructor (default MISO on GPIO19) must not be used.
@@ -85,4 +85,4 @@ class OledDisplay {
   unsigned long fadeStartedMs_ = 0;
 };
 
-}  // namespace bloke
+}  // namespace kaia

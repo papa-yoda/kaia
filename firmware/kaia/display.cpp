@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace bloke {
+namespace kaia {
 namespace {
 
 // Board wiring for the Inland 1.3" SH1106. MISO is unused by the panel and
@@ -154,4 +154,4 @@ void OledDisplay::tick() {
   }
 }
 
-}  // namespace bloke
+}  // namespace kaia

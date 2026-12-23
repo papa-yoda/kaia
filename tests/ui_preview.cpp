@@ -9,17 +9,17 @@
 
 namespace {
 
-void writePpm(const bloke::UiRenderer& ui, const std::string& path) {
+void writePpm(const kaia::UiRenderer& ui, const std::string& path) {
   FILE* file = std::fopen(path.c_str(), "wb");
   if (!file) {
     std::perror(path.c_str());
     std::exit(1);
   }
-  std::fprintf(file, "P6\n%d %d\n255\n", bloke::kUiWidth, bloke::kUiHeight);
+  std::fprintf(file, "P6\n%d %d\n255\n", kaia::kUiWidth, kaia::kUiHeight);
   const uint8_t* buffer = ui.buffer();
-  for (int y = 0; y < bloke::kUiHeight; ++y) {
-    for (int x = 0; x < bloke::kUiWidth; ++x) {
-      const uint8_t bit = (buffer[(y / 8) * bloke::kUiWidth + x] >> (y % 8)) & 1;
+  for (int y = 0; y < kaia::kUiHeight; ++y) {
+    for (int x = 0; x < kaia::kUiWidth; ++x) {
+      const uint8_t bit = (buffer[(y / 8) * kaia::kUiWidth + x] >> (y % 8)) & 1;
       const uint8_t pixel[3] = {0, 0, 0};
       const uint8_t ink[3] = {20, 140, 255};
       std::fwrite(bit ? ink : pixel, 1, 3, file);
@@ -36,10 +36,10 @@ int main(int argc, char** argv) {
     return 2;
   }
   const std::string dir = argv[1];
-  bloke::UiRenderer ui;
+  kaia::UiRenderer ui;
 
-  auto object = [&](bloke::UiTheme theme, const std::string& name,
-                    bloke::UiMode mode, uint32_t tick, float amp, float reveal) {
+  auto object = [&](kaia::UiTheme theme, const std::string& name,
+                    kaia::UiMode mode, uint32_t tick, float amp, float reveal) {
     ui.drawObject(theme, mode, tick, amp, reveal);
     writePpm(ui, dir + "/" + name + ".ppm");
   };
@@ -48,7 +48,7 @@ int main(int argc, char** argv) {
     writePpm(ui, dir + "/" + name + ".ppm");
   };
   auto result = [&](const char* name, const std::string& output) {
-    const bloke::UiMessage m = bloke::classifyOutput(output);
+    const kaia::UiMessage m = kaia::classifyOutput(output);
     if (m.wrap) {
       ui.drawText(m.text);
     } else {
@@ -58,11 +58,11 @@ int main(int argc, char** argv) {
   };
 
   struct Theme {
-    bloke::UiTheme value;
+    kaia::UiTheme value;
     const char* prefix;
   };
-  const Theme themes[] = {{bloke::UiTheme::Nebula, "nebula-"},
-                          {bloke::UiTheme::Vapor, "vapor-"}};
+  const Theme themes[] = {{kaia::UiTheme::Nebula, "nebula-"},
+                          {kaia::UiTheme::Vapor, "vapor-"}};
   for (const Theme& theme : themes) {
     const std::string p = theme.prefix;
     // Time-based startup-to-idle cross-fade: 2 s / 20 frames total, sampled
@@ -70,7 +70,7 @@ int main(int argc, char** argv) {
     for (const int frames : {5, 10, 15}) {
       const float progress = frames / 20.0f;
       const float blend = progress * progress * (3.0f - 2.0f * progress);
-      ui.drawObject(theme.value, bloke::UiMode::Idle,
+      ui.drawObject(theme.value, kaia::UiMode::Idle,
                     static_cast<uint32_t>(frames), 0.0f, blend);
       ui.drawStartupBall(static_cast<uint32_t>(frames), 1.0f - blend);
       writePpm(ui, dir + "/" + p + "fade-" +
@@ -79,25 +79,25 @@ int main(int argc, char** argv) {
     }
 
     // Boot / emerge strip (design steps including the Nebula point frame).
-    object(theme.value, p + "boot-dark", bloke::UiMode::Idle, 0, 0.0f, 0.0f);
-    object(theme.value, p + "boot-08", bloke::UiMode::Idle, 0, 0.0f, 0.08f);
-    object(theme.value, p + "boot-28", bloke::UiMode::Idle, 0, 0.0f, 0.28f);
-    object(theme.value, p + "boot-55", bloke::UiMode::Idle, 0, 0.0f, 0.55f);
-    object(theme.value, p + "boot-82", bloke::UiMode::Idle, 0, 0.0f, 0.82f);
-    object(theme.value, p + "boot-idle", bloke::UiMode::Idle, 0, 0.0f, 1.0f);
+    object(theme.value, p + "boot-dark", kaia::UiMode::Idle, 0, 0.0f, 0.0f);
+    object(theme.value, p + "boot-08", kaia::UiMode::Idle, 0, 0.0f, 0.08f);
+    object(theme.value, p + "boot-28", kaia::UiMode::Idle, 0, 0.0f, 0.28f);
+    object(theme.value, p + "boot-55", kaia::UiMode::Idle, 0, 0.0f, 0.55f);
+    object(theme.value, p + "boot-82", kaia::UiMode::Idle, 0, 0.0f, 0.82f);
+    object(theme.value, p + "boot-idle", kaia::UiMode::Idle, 0, 0.0f, 1.0f);
 
     // Network, talk and playback object poses.
-    object(theme.value, p + "wifi-connecting", bloke::UiMode::Think, 22, 0.0f,
+    object(theme.value, p + "wifi-connecting", kaia::UiMode::Think, 22, 0.0f,
            1.0f);
-    object(theme.value, p + "ntp-sync", bloke::UiMode::Think, 0, 0.0f, 1.0f);
-    object(theme.value, p + "home", bloke::UiMode::Idle, 14, 0.0f, 1.0f);
-    object(theme.value, p + "listening", bloke::UiMode::Listen, 2, 0.7f, 1.0f);
-    object(theme.value, p + "sending", bloke::UiMode::Think, 24, 0.0f, 1.0f);
-    object(theme.value, p + "transcribing", bloke::UiMode::Think, 28, 0.0f,
+    object(theme.value, p + "ntp-sync", kaia::UiMode::Think, 0, 0.0f, 1.0f);
+    object(theme.value, p + "home", kaia::UiMode::Idle, 14, 0.0f, 1.0f);
+    object(theme.value, p + "listening", kaia::UiMode::Listen, 2, 0.7f, 1.0f);
+    object(theme.value, p + "sending", kaia::UiMode::Think, 24, 0.0f, 1.0f);
+    object(theme.value, p + "transcribing", kaia::UiMode::Think, 28, 0.0f,
            1.0f);
-    object(theme.value, p + "thinking", bloke::UiMode::Think, 8, 0.0f, 1.0f);
-    object(theme.value, p + "playing", bloke::UiMode::Play, 3, 0.8f, 1.0f);
-    object(theme.value, p + "paused", bloke::UiMode::Play, 3, 0.0f, 1.0f);
+    object(theme.value, p + "thinking", kaia::UiMode::Think, 8, 0.0f, 1.0f);
+    object(theme.value, p + "playing", kaia::UiMode::Play, 3, 0.8f, 1.0f);
+    object(theme.value, p + "paused", kaia::UiMode::Play, 3, 0.0f, 1.0f);
   }
 
   // Startup pulsing ball (shared by both themes).

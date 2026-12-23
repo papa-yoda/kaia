@@ -1,6 +1,6 @@
 #pragma once
 
-// Pure C++ 128x64 1-bit renderer for the bloke OLED designs. No Arduino or
+// Pure C++ 128x64 1-bit renderer for the kaia OLED designs. No Arduino or
 // U8g2 dependencies, so it builds and runs in host unit tests. Vapor is a
 // faithful port of design/ui/screens.html (23:33 revision): same 4x4
 // threshold matrix, 120 spline samples, bell curve, ripple pass, pose
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-namespace bloke {
+namespace kaia {
 
 constexpr int kUiWidth = 128;
 constexpr int kUiHeight = 64;
@@ -118,4 +118,4 @@ class UiRenderer {
 // distinct design screens and anything else wraps as readable text.
 UiMessage classifyOutput(const std::string& output);
 
-}  // namespace bloke
+}  // namespace kaia

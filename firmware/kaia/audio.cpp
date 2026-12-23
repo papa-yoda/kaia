@@ -4,7 +4,7 @@
 
 #include <cstring>
 
-namespace bloke {
+namespace kaia {
 
 PcmRingBuffer::PcmRingBuffer(uint8_t* storage, std::size_t capacity)
     : storage_(storage), capacity_(capacity & ~std::size_t{1}) {}
@@ -104,4 +104,4 @@ std::size_t Recorder::read(uint8_t* buffer, std::size_t maxBytes) {
   return bytes;
 }
 
-}  // namespace bloke
+}  // namespace kaia

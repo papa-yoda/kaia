@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace bloke {
+namespace kaia {
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
@@ -614,4 +614,4 @@ UiMessage classifyOutput(const std::string& output) {
   return message;
 }
 
-}  // namespace bloke
+}  // namespace kaia

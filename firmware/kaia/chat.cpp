@@ -1,7 +1,7 @@
 #include "chat.h"
 #include <ArduinoJson.h>
 
-namespace bloke {
+namespace kaia {
 
 bool validSettings(const Settings& settings) {
   return settings.ssid && *settings.ssid && settings.host && *settings.host &&
@@ -112,4 +112,4 @@ TalkAction TalkController::previousPressed(bool hasStaged) {
   return hasStaged ? TalkAction::Cancel : TalkAction::None;
 }
 
-}  // namespace bloke
+}  // namespace kaia

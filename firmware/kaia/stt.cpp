@@ -2,7 +2,7 @@
 
 #include <ArduinoJson.h>
 
-namespace bloke {
+namespace kaia {
 
 namespace {
 
@@ -142,4 +142,4 @@ Transcription transcriptFromData(const std::string& dataJson) {
   return result;
 }
 
-}  // namespace bloke
+}  // namespace kaia

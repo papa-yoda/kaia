@@ -7,7 +7,7 @@ Open `explore.html`. This is a compact follow-up to the theme board: two themes 
 - Dropped Galaxy and Aether for this round.
 - Nebula is now one quieter cloud with five fixed stars and a dark seam — fewer points, larger shapes, more black.
 - Vapor rises in one broad curl, with soft stippling instead of separate wisps.
-- Removed the `BLOKE` wordmark and all state labels from the device frames.
+- Removed the `KAIA` wordmark and all state labels from the device frames.
 - Text-only states are pure black with no leftover artwork or badge.
 - Added the clear → text and text → return transitions as frame strips.
 - Playback is now a first-class object state.

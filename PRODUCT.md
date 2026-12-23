@@ -1,4 +1,4 @@
-# bloke
+# kaia
 
 A pocket-sized walkie-talkie for your AI agent. Read quick results or listen to detailed answers.
 
@@ -26,9 +26,9 @@ A pocket-sized walkie-talkie for your AI agent. Read quick results or listen to 
 ## v0.4 — Set up and switch agents
 
 - Scan a QR code or enter a pairing code in your phone’s browser. Set up Wi-Fi and verify the agent connection. No app required.
-- Save Wi-Fi networks and reconnect automatically. Use bloke without a phone anywhere Wi-Fi reaches your agent.
+- Save Wi-Fi networks and reconnect automatically. Use kaia without a phone anywhere Wi-Fi reaches your agent.
 - Save and switch between OpenAI-compatible chat providers, including Ollama. Available actions depend on the agent.
-- Update settings without resetting bloke. Revoke access if it’s lost.
+- Update settings without resetting kaia. Revoke access if it’s lost.
 
 ## v1.0 — Carry it every day
 

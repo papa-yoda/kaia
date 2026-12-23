@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace bloke {
+namespace kaia {
 
 // The pipeline's one audio format: 16 kHz mono 16-bit PCM frames.
 constexpr uint32_t kAudioSampleRate = 16000;
@@ -94,4 +94,4 @@ class Recorder {
   uint32_t streamed_ = 0;
 };
 
-}  // namespace bloke
+}  // namespace kaia

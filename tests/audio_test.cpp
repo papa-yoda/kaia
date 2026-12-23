@@ -18,7 +18,7 @@
   } while (false)
 
 // Counts start/stop calls and serves a fixed repeating byte pattern.
-struct FakeAudioSource : bloke::AudioSource {
+struct FakeAudioSource : kaia::AudioSource {
   int starts = 0;
   int stops = 0;
   bool available = true;
@@ -42,8 +42,8 @@ struct FakeAudioSource : bloke::AudioSource {
 
 void stubSource() {
   // The clip is the pipeline's one format: 16 kHz mono 16-bit.
-  CHECK(bloke::kStubClipRate == bloke::kAudioSampleRate);
-  bloke::StubAudioSource stub;
+  CHECK(kaia::kStubClipRate == kaia::kAudioSampleRate);
+  kaia::StubAudioSource stub;
   uint8_t buffer[100];
   CHECK(stub.read(buffer, sizeof(buffer)) == 0);  // Silent before start.
   CHECK(stub.start());
@@ -53,25 +53,25 @@ void stubSource() {
   for (std::size_t i = 0; i < bytes; i += 2) {
     const int16_t sample = static_cast<int16_t>(buffer[i] |
                                                 (buffer[i + 1] << 8));
-    CHECK(sample == bloke::kStubClip[i / 2]);
+    CHECK(sample == kaia::kStubClip[i / 2]);
   }
   // An odd request is rounded down to whole 16-bit frames.
   CHECK(stub.read(buffer, 7) == 6);
   for (std::size_t i = 0; i < 3; ++i) {
     const int16_t sample = static_cast<int16_t>(buffer[2 * i] |
                                                 (buffer[2 * i + 1] << 8));
-    CHECK(sample == bloke::kStubClip[50 + i]);
+    CHECK(sample == kaia::kStubClip[50 + i]);
   }
   // A continuing read resumes the clip rather than restarting it, runs to
   // the clip's end, then emits silence while the source stays active.
   const std::size_t done = 53;  // Samples read so far.
-  const std::size_t remaining = bloke::kStubClipSamples - done;
+  const std::size_t remaining = kaia::kStubClipSamples - done;
   std::vector<uint8_t> rest(remaining * 2 + 200);
   CHECK(stub.read(rest.data(), rest.size()) == rest.size());
   for (std::size_t s = 0; s < remaining; ++s) {
     const int16_t sample = static_cast<int16_t>(rest[2 * s] |
                                                 (rest[2 * s + 1] << 8));
-    CHECK(sample == bloke::kStubClip[done + s]);
+    CHECK(sample == kaia::kStubClip[done + s]);
   }
   for (std::size_t i = remaining * 2; i < rest.size(); ++i) {
     CHECK(rest[i] == 0);  // Silence after the clip.
@@ -87,15 +87,15 @@ void stubSource() {
   for (std::size_t i = 0; i < sizeof(again); i += 2) {
     const int16_t sample = static_cast<int16_t>(again[i] |
                                                 (again[i + 1] << 8));
-    CHECK(sample == bloke::kStubClip[i / 2]);
+    CHECK(sample == kaia::kStubClip[i / 2]);
   }
   std::cout << "PASS stub: embedded 16 kHz clip, silence after clip and off, restart replays, whole frames only\n";
 }
 
 void recorder() {
-  using bloke::RecordAction;
+  using kaia::RecordAction;
   FakeAudioSource source;
-  bloke::Recorder recorder(source);
+  kaia::Recorder recorder(source);
   uint8_t chunk[64];
 
   CHECK(!recorder.recording());
@@ -151,35 +151,35 @@ void recorderNoLengthCap() {
   // Streaming removes the length cap: far more audio passes through than any
   // buffer could hold, in fixed-size chunks, with no growth in memory use.
   FakeAudioSource source;
-  bloke::Recorder recorder(source);
+  kaia::Recorder recorder(source);
   uint8_t chunk[256];
-  CHECK(recorder.talkChanged(true) == bloke::RecordAction::Start);
+  CHECK(recorder.talkChanged(true) == kaia::RecordAction::Start);
   constexpr uint32_t kTotal = 8 * 1024 * 1024;  // 8 MiB > any ESP32 buffer.
   while (recorder.streamed() < kTotal) {
     CHECK(recorder.read(chunk, sizeof(chunk)) == sizeof(chunk));
   }
   CHECK(recorder.streamed() == kTotal);
-  CHECK(recorder.talkChanged(false) == bloke::RecordAction::Finish);
+  CHECK(recorder.talkChanged(false) == kaia::RecordAction::Finish);
   std::cout << "PASS recorder: 8 MiB streamed in 256-byte chunks, no length cap\n";
 }
 
 void wyomingFrames() {
   // transcribe: bare without hints, with name/language when configured.
-  CHECK(bloke::wyomingTranscribe("", "") == "{\"type\":\"transcribe\"}\n");
-  CHECK(bloke::wyomingTranscribe("tiny-int8", "en") ==
+  CHECK(kaia::wyomingTranscribe("", "") == "{\"type\":\"transcribe\"}\n");
+  CHECK(kaia::wyomingTranscribe("tiny-int8", "en") ==
         "{\"type\":\"transcribe\",\"data\":{\"name\":\"tiny-int8\",\"language\":\"en\"}}\n");
-  CHECK(bloke::wyomingTranscribe("tiny-int8", "") ==
+  CHECK(kaia::wyomingTranscribe("tiny-int8", "") ==
         "{\"type\":\"transcribe\",\"data\":{\"name\":\"tiny-int8\"}}\n");
-  CHECK(bloke::wyomingTranscribe("", "en") ==
+  CHECK(kaia::wyomingTranscribe("", "en") ==
         "{\"type\":\"transcribe\",\"data\":{\"language\":\"en\"}}\n");
 
   // audio-start carries the pipeline's one format: 16 kHz mono 16-bit.
-  CHECK(bloke::wyomingAudioStart() ==
+  CHECK(kaia::wyomingAudioStart() ==
         "{\"type\":\"audio-start\",\"data\":{\"rate\":16000,\"width\":2,\"channels\":1}}\n");
 
   // audio-chunk: header line, then payload_length raw PCM bytes.
   const uint8_t pcm[4] = {0xE0, 0x2E, 0x20, 0xD1};
-  const std::string chunk = bloke::wyomingAudioChunk(pcm, sizeof(pcm));
+  const std::string chunk = kaia::wyomingAudioChunk(pcm, sizeof(pcm));
   const std::string header =
       "{\"type\":\"audio-chunk\",\"data\":{\"rate\":16000,\"width\":2,\"channels\":1},\"payload_length\":4}\n";
   CHECK(chunk.size() == header.size() + 4);
@@ -187,18 +187,18 @@ void wyomingFrames() {
   CHECK(std::memcmp(chunk.data() + header.size(), pcm, 4) == 0);
 
   // Empty chunks are never framed: only audio-stop ends the stream.
-  CHECK(bloke::wyomingAudioChunk(pcm, 0).empty());
-  CHECK(bloke::wyomingAudioStop() == "{\"type\":\"audio-stop\"}\n");
+  CHECK(kaia::wyomingAudioChunk(pcm, 0).empty());
+  CHECK(kaia::wyomingAudioStop() == "{\"type\":\"audio-stop\"}\n");
   std::cout << "PASS wyoming frames: transcribe hints, audio-start format, chunk header + raw PCM, empty skipped, audio-stop\n";
 }
 
 void wyomingParsing() {
   // One complete event with inline data in a single feed.
-  bloke::WyomingParser parser;
+  kaia::WyomingParser parser;
   const std::string single =
       "{\"type\":\"transcript\",\"data\":{\"text\":\"hello there\"}}\n";
   parser.feed(single.data(), single.size());
-  bloke::WyomingEvent event;
+  kaia::WyomingEvent event;
   CHECK(parser.next(event));
   CHECK(event.type == "transcript");
   CHECK(event.data == "{\"text\":\"hello there\"}");
@@ -213,17 +213,17 @@ void wyomingParsing() {
       std::to_string(dataBlock.size()) + "}\n" + dataBlock +
       "{\"type\":\"audio-chunk\",\"payload_length\":3}\n\x01\x02\x03";
   for (std::size_t cut = 0; cut <= wire.size(); ++cut) {
-    bloke::WyomingParser split;
+    kaia::WyomingParser split;
     split.feed(wire.data(), cut);
     split.feed(wire.data() + cut, wire.size() - cut);
-    bloke::WyomingEvent first;
+    kaia::WyomingEvent first;
     CHECK(split.next(first));
     CHECK(first.type == "transcript-start");
-    bloke::WyomingEvent second;
+    kaia::WyomingEvent second;
     CHECK(split.next(second));
     CHECK(second.type == "transcript");
     CHECK(second.data == "{\"text\":\"split everywhere\"}");
-    bloke::WyomingEvent third;
+    kaia::WyomingEvent third;
     CHECK(split.next(third));
     CHECK(third.type == "audio-chunk");
     CHECK(third.payload == std::string("\x01\x02\x03", 3));
@@ -237,7 +237,7 @@ void wyomingParsing() {
       "{\"type\":\"transcript\",\"data_length\":" +
       std::to_string(dataPart.size()) + "}\n" + dataPart;
   const std::size_t cutAt = whole.find("{\"te") + 4;
-  bloke::WyomingParser partial;
+  kaia::WyomingParser partial;
   partial.feed(whole.data(), cutAt);
   CHECK(!partial.next(event));
   CHECK(!partial.failed());
@@ -258,17 +258,17 @@ void wyomingParsingRejects() {
       "{\"type\":\"x\",\"payload_length\":99999999}\n",      // Oversize payload.
   };
   for (const char* wire : bad) {
-    bloke::WyomingParser parser;
+    kaia::WyomingParser parser;
     parser.feed(wire, std::strlen(wire));
-    bloke::WyomingEvent event;
+    kaia::WyomingEvent event;
     CHECK(!parser.next(event));
     CHECK(parser.failed());
   }
   // A header line that never terminates within the bound fails too.
-  bloke::WyomingParser parser;
-  const std::string endless(bloke::kWyomingMaxHeaderBytes + 1, 'x');
+  kaia::WyomingParser parser;
+  const std::string endless(kaia::kWyomingMaxHeaderBytes + 1, 'x');
   parser.feed(endless.data(), endless.size());
-  bloke::WyomingEvent event;
+  kaia::WyomingEvent event;
   CHECK(!parser.next(event));
   CHECK(parser.failed());
   // Failure latches: later valid bytes are not parsed.
@@ -282,17 +282,17 @@ void wyomingParsingRejects() {
 void deliverySemantics() {
   // Before audio-stop leaves the device the server never saw a complete
   // stream: provably Not sent. After it, the outcome is unknowable.
-  bloke::Transcription failed = bloke::failedTranscription(false);
+  kaia::Transcription failed = kaia::failedTranscription(false);
   CHECK(!failed.ok && failed.message == "Not sent.\n");
-  failed = bloke::failedTranscription(true);
+  failed = kaia::failedTranscription(true);
   CHECK(!failed.ok &&
         failed.message == "Delivery unknown. Check agent before repeating.\n");
   std::cout << "PASS stt delivery: pre-audio-stop Not sent, post-audio-stop Delivery unknown\n";
 }
 
 void transcriptParsing() {
-  bloke::Transcription parsed =
-      bloke::transcriptFromData(R"({"text":"turn on the lights"})");
+  kaia::Transcription parsed =
+      kaia::transcriptFromData(R"({"text":"turn on the lights"})");
   CHECK(parsed.ok);
   CHECK(parsed.transcript == "turn on the lights");
 
@@ -300,63 +300,63 @@ void transcriptParsing() {
       "not json", "{", "null", "[]", "{}", R"({"text":null})",
       R"({"text":42})", R"({"text":[]})", R"({"text":""})", ""};
   for (const char* body : bodies) {
-    parsed = bloke::transcriptFromData(body);
+    parsed = kaia::transcriptFromData(body);
     CHECK(!parsed.ok);
     CHECK(parsed.message == "Invalid reply. No automatic resend.\n");
   }
-  parsed = bloke::transcriptFromData(R"({"text":"recovered"})");
+  parsed = kaia::transcriptFromData(R"({"text":"recovered"})");
   CHECK(parsed.ok && parsed.transcript == "recovered");
   std::cout << "PASS stt transcript: {\"text\"} parsed, malformed/missing/wrong/empty rejected, fresh reply recovers\n";
 }
 
 void wyomingSettings() {
-  const bloke::Settings settings;
+  const kaia::Settings settings;
   CHECK(std::string(settings.wyomingHost).empty());  // Voice off by default.
   CHECK(settings.wyomingPort == 10300);
   CHECK(std::string(settings.wyomingModel).empty());
   CHECK(std::string(settings.wyomingLanguage).empty());
 
   // Wyoming fields never affect chat validation, in either direction.
-  bloke::Settings chat = settings;
-  CHECK(!bloke::validSettings(chat));  // Chat fields still empty.
+  kaia::Settings chat = settings;
+  CHECK(!kaia::validSettings(chat));  // Chat fields still empty.
   chat.ssid = "test-wifi";
   chat.host = "agent.example.com";
   chat.model = "test-model";
   chat.rootCa = "test-only";
-  CHECK(bloke::validSettings(chat));  // Voice stays optional.
+  CHECK(kaia::validSettings(chat));  // Voice stays optional.
   chat.wyomingHost = "whisper.lan";
-  CHECK(bloke::validSettings(chat));
+  CHECK(kaia::validSettings(chat));
   std::cout << "PASS stt settings: empty host disables voice, port 10300 default, chat validation unchanged\n";
 }
 
 void transcriptFeedsSession() {
   // A parsed transcript stages through the same Session path as a typed line
   // and sends once, with the transcript as the user's message.
-  struct FakeTransport : bloke::Transport {
-    bloke::HttpResult result{200,
+  struct FakeTransport : kaia::Transport {
+    kaia::HttpResult result{200,
                              R"({"choices":[{"message":{"content":"done"}}]})"};
     int calls = 0;
     std::string request;
     bool online() override { return true; }
-    bloke::HttpResult post(const bloke::Settings&,
+    kaia::HttpResult post(const kaia::Settings&,
                            const std::string& body) override {
       ++calls;
       request = body;
       return result;
     }
   } transport;
-  const bloke::Settings settings{"test-wifi", "", "agent.example.com", 443,
+  const kaia::Settings settings{"test-wifi", "", "agent.example.com", 443,
                                  "/v1/chat/completions", "test-model", "token",
                                  "-----BEGIN CERTIFICATE-----\ntest-only\n-----END CERTIFICATE-----"};
-  bloke::Session session(settings, transport);
-  bloke::WyomingParser parser;
+  kaia::Session session(settings, transport);
+  kaia::WyomingParser parser;
   const std::string wire =
       "{\"type\":\"transcript\",\"data\":{\"text\":\"what time is it\"}}\n";
   parser.feed(wire.data(), wire.size());
-  bloke::WyomingEvent event;
+  kaia::WyomingEvent event;
   CHECK(parser.next(event));
   CHECK(event.type == "transcript");
-  const auto parsed = bloke::transcriptFromData(event.data);
+  const auto parsed = kaia::transcriptFromData(event.data);
   CHECK(parsed.ok);
   std::string output;
   for (char byte : parsed.transcript) output += session.receive(byte);
@@ -374,7 +374,7 @@ void transcriptFeedsSession() {
 
 void pcmRingBuffer() {
   uint8_t storage[16];
-  bloke::PcmRingBuffer ring(storage, sizeof(storage));
+  kaia::PcmRingBuffer ring(storage, sizeof(storage));
   uint8_t out[16];
 
   // Empty buffer reads nothing.
@@ -443,7 +443,7 @@ void pcmRingBuffer() {
 
   // An odd capacity rounds down to whole frames.
   uint8_t oddStorage[9];
-  bloke::PcmRingBuffer odd(oddStorage, sizeof(oddStorage));  // Capacity 8.
+  kaia::PcmRingBuffer odd(oddStorage, sizeof(oddStorage));  // Capacity 8.
   CHECK(odd.write(pcm, sizeof(pcm)) == 8);
   CHECK(odd.available() == 8);
   CHECK(odd.write(pcm, 2) == 2);  // Full: drops the two oldest bytes.
@@ -453,7 +453,7 @@ void pcmRingBuffer() {
   CHECK(out[6] == pcm[0] && out[7] == pcm[1]);
 
   // Capacity 0 is safe: writes and reads are no-ops.
-  bloke::PcmRingBuffer empty(storage, 0);
+  kaia::PcmRingBuffer empty(storage, 0);
   CHECK(empty.available() == 0);
   CHECK(empty.write(pcm, sizeof(pcm)) == 0);
   CHECK(empty.read(out, sizeof(out)) == 0);

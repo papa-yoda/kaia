@@ -1,4 +1,4 @@
-# bloke — firmware through v0.0.4
+# kaia — firmware through v0.0.4
 
 The computer supplies USB power and a place to read logs. The ESP32 records a request, sends it over Wi-Fi to the homelab and shows the reply. No phone app is planned.
 

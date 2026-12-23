@@ -4,7 +4,7 @@
 
 // Spoken test question "What is the capital of France?" at 16 kHz mono 16-bit,
 // generated with the homelab Piper voice for the v0.0.4a audio stub.
-namespace bloke {
+namespace kaia {
 inline constexpr uint32_t kStubClipRate = 16000;
 inline constexpr size_t kStubClipSamples = 29165;
 alignas(4) inline constexpr int16_t kStubClip[] = {
@@ -1832,4 +1832,4 @@ alignas(4) inline constexpr int16_t kStubClip[] = {
     1, 0, 0, -3, -1, 0, 0, -3, -3, 0, -1, 1, -2, 0, 2, 1,
     0, -4, 0, 2, 3, 1, -1, 1, 1, 4, 2, 4, 9,
 };
-}  // namespace bloke
+}  // namespace kaia

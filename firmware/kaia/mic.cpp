@@ -4,7 +4,7 @@
 
 #include <SparkFun_WM8960_Arduino_Library.h>
 
-namespace bloke {
+namespace kaia {
 namespace {
 
 // I2S0, ESP32 master RX. Verified bench wiring; do not change.
@@ -226,4 +226,4 @@ std::size_t I2sAudioSource::read(uint8_t* buffer, std::size_t maxBytes) {
   return bytes;
 }
 
-}  // namespace bloke
+}  // namespace kaia

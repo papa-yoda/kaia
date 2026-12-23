@@ -14,7 +14,7 @@
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
-static bloke::Settings configuredSettings() { return {}; }
+static kaia::Settings configuredSettings() { return {}; }
 #endif
 
 namespace {
@@ -23,7 +23,7 @@ constexpr uint16_t kHttpTimeoutMs = 10000;
 constexpr unsigned long kBodyDeadlineMs = 20000;
 constexpr time_t kEarliestValidTime = 1735689600;  // 2025-01-01 UTC.
 
-const bloke::Settings settings = configuredSettings();
+const kaia::Settings settings = configuredSettings();
 bool timeSyncStarted = false;
 bool timeSynchronized = false;
 bool timeSyncReported = false;
@@ -82,8 +82,8 @@ class DebouncedButton {
   unsigned long rawChangedAt_ = 0;
 };
 
-bloke::OledDisplay display;
-bloke::TalkController talkController;
+kaia::OledDisplay display;
+kaia::TalkController talkController;
 DebouncedButton talkButton(kPinTalk);
 DebouncedButton previousButton(kPinPrevious);
 
@@ -293,7 +293,7 @@ class ResponseBody {
 // Runs once per failed TLS connect. Prints only safe network facts — resolved
 // IP, UTC clock state, plain TCP reachability — never credentials or request
 // data. Distinguishes a network/TCP failure from a TLS-handshake failure.
-void reportTlsDiagnostics(const bloke::Settings& config) {
+void reportTlsDiagnostics(const kaia::Settings& config) {
   IPAddress ip;
   if (WiFi.hostByName(config.host, ip)) {
     Serial.printf("Diag: DNS %s -> %s\n", config.host, ip.toString().c_str());
@@ -346,16 +346,16 @@ class HostIpSecureClient : public NetworkClientSecure {
   const char* hostIp_ = nullptr;
 };
 
-class HttpsTransport final : public bloke::Transport {
+class HttpsTransport final : public kaia::Transport {
  public:
   bool online() override {
     return WiFi.status() == WL_CONNECTED && clockReady();
   }
 
-  bloke::HttpResult post(const bloke::Settings& config,
+  kaia::HttpResult post(const kaia::Settings& config,
                          const std::string& body) override {
-    bloke::HttpResult result;
-    if (!bloke::validSettings(config) || !online()) return result;
+    kaia::HttpResult result;
+    if (!kaia::validSettings(config) || !online()) return result;
 
     HostIpSecureClient client;
     client.setHostIp(config.hostIp);
@@ -407,13 +407,13 @@ class HttpsTransport final : public bloke::Transport {
 };
 
 HttpsTransport transport;
-bloke::Session session(settings, transport);
+kaia::Session session(settings, transport);
 
 // Voice path (v0.0.4b): holding Talk with nothing staged records from the
 // real I2S microphone and streams PCM straight to a Wyoming speech-to-text
 // server over plain LAN TCP. The typed hold-to-send path above is unchanged.
-bloke::I2sAudioSource audioSource;
-bloke::Recorder recorder(audioSource);
+kaia::I2sAudioSource audioSource;
+kaia::Recorder recorder(audioSource);
 WiFiClient wyomingClient;
 enum class VoiceState { Idle, Recording };
 VoiceState voiceState = VoiceState::Idle;
@@ -425,7 +425,7 @@ constexpr int kWyomingConnectTimeoutMs = 3000;
 constexpr unsigned long kTranscriptDeadlineMs = 30000;
 
 bool voiceEnabled() {
-  return bloke::validSettings(settings) && settings.wyomingHost &&
+  return kaia::validSettings(settings) && settings.wyomingHost &&
          *settings.wyomingHost;
 }
 
@@ -451,12 +451,12 @@ void failVoice() {
   voiceState = VoiceState::Idle;
   recorder.previousPressed();
   wyomingClient.stop();
-  printAndShow(bloke::failedTranscription(false).message);
+  printAndShow(kaia::failedTranscription(false).message);
 }
 
 // Press: start capture, connect, send transcribe + audio-start.
 void startVoice() {
-  if (recorder.talkChanged(true) != bloke::RecordAction::Start) {
+  if (recorder.talkChanged(true) != kaia::RecordAction::Start) {
     messageVisible = false;
     display.showMessage({"Audio source", "unavailable."});
     return;
@@ -468,9 +468,9 @@ void startVoice() {
     failVoice();
     return;
   }
-  if (!writeAll(bloke::wyomingTranscribe(settings.wyomingModel,
+  if (!writeAll(kaia::wyomingTranscribe(settings.wyomingModel,
                                          settings.wyomingLanguage)) ||
-      !writeAll(bloke::wyomingAudioStart())) {
+      !writeAll(kaia::wyomingAudioStart())) {
     failVoice();
     return;
   }
@@ -490,7 +490,7 @@ void pumpVoice() {
   }
   const unsigned long elapsedMs = millis() - recordStartedMs;  // Wrap-safe.
   const uint64_t dueBytes =
-      static_cast<uint64_t>(elapsedMs) * bloke::kAudioBytesPerSecond / 1000;
+      static_cast<uint64_t>(elapsedMs) * kaia::kAudioBytesPerSecond / 1000;
   uint8_t pcm[kAudioChunkBytes];
   uint32_t chunkPeak = 0;
   while (recorder.streamed() < dueBytes) {
@@ -505,7 +505,7 @@ void pumpVoice() {
       if (magnitude > voicePeak) voicePeak = magnitude;
       if (magnitude > chunkPeak) chunkPeak = magnitude;
     }
-    if (!writeAll(bloke::wyomingAudioChunk(pcm, bytes))) {
+    if (!writeAll(kaia::wyomingAudioChunk(pcm, bytes))) {
       failVoice();
       return;
     }
@@ -526,13 +526,13 @@ void finishVoice() {
   messageVisible = false;
   display.showThinking();
   // Once audio-stop has left, every further failure is Delivery unknown.
-  if (!writeAll(bloke::wyomingAudioStop())) {
+  if (!writeAll(kaia::wyomingAudioStop())) {
     wyomingClient.stop();
-    printAndShow(bloke::failedTranscription(false).message);
+    printAndShow(kaia::failedTranscription(false).message);
     return;
   }
   Serial.println("Audio sent. Waiting for transcript.");
-  bloke::WyomingParser parser;
+  kaia::WyomingParser parser;
   std::string transcriptData;
   bool transportFailed = false;
   const unsigned long deadline = millis() + kTranscriptDeadlineMs;
@@ -545,7 +545,7 @@ void finishVoice() {
                            sizeof(received));
     if (n > 0) {
       parser.feed(received, static_cast<std::size_t>(n));
-      bloke::WyomingEvent event;
+      kaia::WyomingEvent event;
       while (parser.next(event)) {
         // transcript-start/chunk/stop and unknown events are ignored.
         if (event.type == "transcript") transcriptData = event.data;
@@ -561,11 +561,11 @@ void finishVoice() {
   if (transcriptData.empty()) {
     // Includes a clean stream with no transcript: the audio left the device,
     // so the outcome is unknowable either way.
-    printAndShow(bloke::failedTranscription(true).message);
+    printAndShow(kaia::failedTranscription(true).message);
     return;
   }
-  const bloke::Transcription transcription =
-      bloke::transcriptFromData(transcriptData);
+  const kaia::Transcription transcription =
+      kaia::transcriptFromData(transcriptData);
   if (!transcription.ok) {
     printAndShow(transcription.message);
     return;
@@ -595,12 +595,12 @@ void cancelVoice() {
 
 void setup() {
   Serial.begin(115200);
-  display.setTheme(bloke::parseUiTheme(settings.uiTheme));
+  display.setTheme(kaia::parseUiTheme(settings.uiTheme));
   display.begin();
   display.showStartup();
   talkButton.begin();
   previousButton.begin();
-  if (!bloke::validSettings(settings)) {
+  if (!kaia::validSettings(settings)) {
     Serial.println("Not sent. Configure secrets.h; Wi-Fi is disabled.");
     display.showMessage({"Configure secrets.h", "Wi-Fi disabled."});
     return;
@@ -625,7 +625,7 @@ void setup() {
 }
 
 void loop() {
-  if (bloke::validSettings(settings)) {
+  if (kaia::validSettings(settings)) {
     reportWiFi();
     applyStaticDns();  // Retries until WiFi.setDNS accepts the static server.
     if (WiFi.status() == WL_CONNECTED && !timeSyncStarted) {
@@ -661,7 +661,7 @@ void loop() {
     } else if (voiceState == VoiceState::Recording) {
       finishVoice();
     } else if (talkController.talkChanged(false, session.hasStaged()) ==
-               bloke::TalkAction::Send) {
+               kaia::TalkAction::Send) {
       messageVisible = false;
       display.showThinking();
       printAndShow(session.sendStaged());
@@ -671,7 +671,7 @@ void loop() {
     if (voiceState == VoiceState::Recording) {
       cancelVoice();
     } else if (talkController.previousPressed(session.hasStaged()) ==
-               bloke::TalkAction::Cancel) {
+               kaia::TalkAction::Cancel) {
       printAndShow(session.cancelStaged());
     } else if (messageVisible) {
       showHomeAnimation();  // Previous dismisses a result early.
