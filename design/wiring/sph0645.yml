@@ -1,0 +1,29 @@
+# bloke v0.0.4b final-mic variant: Adafruit SPH0645 (3.3 V only).
+# Uses the same I2S pins as the WM8960 bench HAT; never wire both at once.
+# SEL low = left channel. Check 1.024 MHz BCLK on board.
+# Source: design/SOURCES.md. Render: bash scripts/wiring.sh sph0645
+
+connectors:
+  ESP32:
+    type: ELEGOO ESP32 DevKit V1
+    show_pincount: false
+    pins: [3V3, GND, D26, D25, D27]
+    pinlabels: ["", "", BCLK, LRCLK, DIN]
+
+  SPH0645:
+    type: "Adafruit #3421 SPH0645 I2S microphone"
+    show_pincount: false
+    pins: [3V, GND, BCLK, LRCLK, DOUT, SEL]
+
+connections:
+  - [SPH0645: [3V], --, ESP32: [3V3]]
+  - [SPH0645: [GND], --, ESP32: [GND]]
+  - [SPH0645: [BCLK], --, ESP32: [D26]]
+  - [SPH0645: [LRCLK], --, ESP32: [D25]]
+  - [SPH0645: [DOUT], --, ESP32: [D27]]
+  - [SPH0645: [SEL], --, ESP32: [GND]]
+
+tweak:
+  override:
+    edge:
+      style: bold

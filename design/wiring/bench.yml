@@ -1,10 +1,11 @@
-# bloke bench wiring, full layout: ESP32 with OLED, Talk/Previous buttons,
-# Waveshare WM8960 Audio HAT (bench audio) and one 1 W 8 ohm speaker.
+# bloke v0.0.4b bench microphone: ESP32 with OLED, Talk/Previous buttons,
+# and the Waveshare WM8960 Audio HAT's onboard mics. No speaker is wired.
 # Sources: design/SOURCES.md and the pin constants in firmware/bloke.
-# ESP32 pin names match the board silkscreen: Dnn = GPIOnn; TX2 = GPIO17
-# (and RX2 = GPIO16). The HAT takes 5 V from the ESP32 VIN (5 V) pin, with
-# grounds joined at HAT pin 6 / ESP32 GND. HAT 3.3 V pins 1 and 17 stay open.
-# Bench only: check the USB 5 V rail under load before driving the speaker.
+# ESP32 pin names match the board silkscreen: Dnn = GPIOnn; TX2 = GPIO17.
+# The HAT takes 5 V from ESP32 VIN, with grounds joined at HAT pin 6 / ESP32 GND.
+# HAT 3.3 V pins 1 and 17 stay open. Never wire the HAT and SPH0645 at once.
+# The HAT has no I2C pull-ups. Fit one 2.2–4.7 kΩ resistor per line:
+# SDA (D32/GPIO32) to ESP32 3V3 and SCL (D33/GPIO33) to ESP32 3V3, never 5 V.
 # Render: bash scripts/wiring.sh bench
 
 connectors:
@@ -48,7 +49,22 @@ connectors:
     show_pincount: false
     pins: [SPK+, SPK-]
 
+  R_SDA:
+    type: SDA pull-up (2.2–4.7 kΩ)
+    show_pincount: false
+    pins: [SDA, 3V3]
+
+  R_SCL:
+    type: SCL pull-up (2.2–4.7 kΩ)
+    show_pincount: false
+    pins: [SCL, 3V3]
+
 connections:
+  # External I2C pull-ups (one resistor per line, to 3V3)
+  - [R_SDA: [SDA], --, ESP32: [D32]]
+  - [R_SDA: [3V3], --, ESP32: [3V3]]
+  - [R_SCL: [SCL], --, ESP32: [D33]]
+  - [R_SCL: [3V3], --, ESP32: [3V3]]
   # OLED
   - [OLED: [GND], --, ESP32: [GND]]
   - [OLED: [VCC], --, ESP32: [3V3]]
@@ -62,18 +78,19 @@ connections:
   - [TALK_BTN: [GND], --, ESP32: [GND]]
   - [PREV_BTN: [TX2], --, ESP32: [TX2]]
   - [PREV_BTN: [GND], --, ESP32: [GND]]
-  # # WM8960 HAT signals
-  # - [WM8960: [3], --, ESP32: [D32]]
-  # - [WM8960: [5], --, ESP32: [D33]]
-  # - [WM8960: [12], --, ESP32: [D26]]
-  # - [WM8960: [35], --, ESP32: [D25]]
-  # - [WM8960: [38], --, ESP32: [D27]]
-  # - [WM8960: [40], --, ESP32: [D13]]
-  # # Ground and 5 V (single USB supply through the ESP32 VIN pin)
-  # - [WM8960: [6], --, ESP32: [GND]]
-  # - [WM8960: [2], --, ESP32: [VIN]]
-  # - [WM8960: [4], --, ESP32: [VIN]]
-  # # Single 1 W speaker on the left channel
+  # WM8960 HAT signals (pin 40 / D13 is reserved for v0.1 playback)
+  - [WM8960: [3], --, ESP32: [D32]]
+  - [WM8960: [5], --, ESP32: [D33]]
+  - [WM8960: [12], --, ESP32: [D26]]
+  - [WM8960: [35], --, ESP32: [D25]]
+  - [WM8960: [38], --, ESP32: [D27]]
+  - [WM8960: [40], --, ESP32: [D13]]
+  # Ground and 5 V (single USB supply through the ESP32 VIN pin)
+  - [WM8960: [6], --, ESP32: [GND]]
+  - [WM8960: [2], --, ESP32: [VIN]]
+  - [WM8960: [4], --, ESP32: [VIN]]
+  # v0.1 bench option only; not wired for v0.0.4b.
+  # Check the 5 V rail under load; never ground a BTL lead.
   # - [WM8960: [LP], --, SPEAKER: [SPK+]]
   # - [WM8960: [LN], --, SPEAKER: [SPK-]]
 

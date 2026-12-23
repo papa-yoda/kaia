@@ -19,3 +19,4 @@ coverage/
 *.db
 .DS_Store
 design/wiring/build/
+design/ui/shots*

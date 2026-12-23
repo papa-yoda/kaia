@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vapor · Full screen mockups</title>
+<style>
+:root{color-scheme:dark;background:#09111a;color:#f0f6fc;font:16px/1.45 system-ui,sans-serif;scrollbar-color:#607c94 #09111a}
+*{box-sizing:border-box}::selection{color:#09111a;background:#aed9ff}
+body,figure,h1,h2,p,dl,dd{margin:0}body{container-type:inline-size}
+main{--frame:256px;--cols:1;--gap:20px;max-width:420px;margin:auto;padding:22px 16px 44px}
+h1,h2{line-height:1.15;letter-spacing:-.025em;text-wrap:balance}h1{font-size:1.65rem}h2{font-size:1.4rem}
+p,small,dd,.meta{color:#bbcede;font-size:.92rem}small,.meta{font-variant-numeric:tabular-nums}
+a{color:#aed9ff;text-underline-offset:4px;text-decoration-thickness:1px;display:inline-flex;align-items:center;min-height:44px}
+a:hover{color:#f0f6fc;text-decoration-thickness:2px}:focus-visible{outline:3px solid #ffdb93;outline-offset:3px}
+header,nav,.line,footer{display:flex;gap:4px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:18px}nav{border-block:1px solid #415769;justify-content:flex-start;gap:0 20px;font-size:.92rem;padding:3px 0}
+canvas{display:block;background:#000;image-rendering:pixelated}
+.samples{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:18px 22px;margin:22px 0 30px}
+.samples h2{font-size:1rem;font-weight:600;letter-spacing:0;margin-bottom:10px}
+.native{display:grid;grid-template-columns:repeat(2,128px);gap:10px 12px}
+.native p{font-size:.86rem;margin-top:5px}.native canvas{width:128px;height:64px}
+.samples section{margin-inline:auto}.samples small{font-size:.875rem;font-weight:400;margin-left:4px}
+.group,.guide{margin-top:44px;border-top:1px solid #415769;padding-top:18px;scroll-margin-top:12px}
+.group:first-child{margin-top:0}.line{margin-bottom:5px}.line h2{flex:1 1 auto}
+.line small{white-space:nowrap}.group>p{max-width:76ch;text-wrap:pretty}
+.sheet{display:grid;grid-template-columns:repeat(var(--cols),var(--frame));justify-content:center;gap:26px var(--gap);margin:22px 0 0}
+.screen{min-width:0;scroll-margin-top:16px}.screen canvas{width:var(--frame);height:auto}
+figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;justify-content:space-between;margin-top:8px;line-height:1.3}
+figcaption span{font-size:.95rem;font-weight:600}figcaption small{font-size:.84rem}
+.end{text-align:right;margin:4px 0 -30px;font-size:.9rem}
+.guide{display:grid;gap:26px 42px}.guide h2{margin-bottom:18px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:12px 16px;font-size:.92rem}dt{font-weight:600}dd{max-width:55ch;text-wrap:pretty}
+footer{border-top:1px solid #415769;padding-top:12px;margin-top:34px;font-size:.92rem}footer p{max-width:64ch}
+@container (min-width:416px){main{--frame:384px;max-width:436px}}
+@container (min-width:568px){main{--cols:2;--frame:256px;max-width:564px}.native.film{grid-template-columns:repeat(4,128px);column-gap:6px}.samples{justify-content:flex-start}.samples section{margin:0}.examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}.examples h2{max-width:16ch}}
+@container (min-width:824px){main{--frame:384px;max-width:820px}.guide{grid-template-columns:1.15fr 1fr}}
+@container (min-width:860px){main{--cols:3;--frame:256px;--gap:24px;max-width:856px;padding:30px 20px 60px}.samples{justify-content:space-between;gap:8px}.examples{display:block}.examples h2{max-width:none}.native.film{column-gap:8px}.native{column-gap:10px}nav{justify-content:space-between}}
+@container (min-width:1240px){main{--frame:384px;max-width:1240px}.native.film{column-gap:14px}.native{column-gap:16px}.samples{justify-content:flex-start;gap:72px}.samples small{margin-left:8px}nav{gap:30px;justify-content:flex-start}nav a:last-child{margin-left:auto}}
+@container (max-width:567px){nav{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.line{gap:4px 10px}.group{margin-top:36px}.samples{margin:20px 0 24px}.sheet{row-gap:22px}.end{margin-bottom:-22px}dl{gap:10px 12px}}
+@container (max-width:309px){main{padding-inline:6px}.native{column-gap:4px}}
+@container (max-width:271px){main{--frame:128px}.native,nav,dl{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header id="top"><h1>Vapor · Full screen mockups</h1><span class="meta">63 screens · 128 × 64 pixels · 1 bit</span></header>
+<nav aria-label="Review sections">
+<a href="#start">Start and setup</a><a href="#talk">Talk loop</a><a href="#playback">Playback and reading</a><a href="#menus">Menus and navigation</a><a href="#secondary">Secondary states</a><a href="#guide">Flow and controls</a>
+</nav>
+<div class="samples">
+<section aria-labelledby="sequence"><h2 id="sequence">Boot sequence <small>v0.1 · 1×</small></h2><div class="native film"></div></section>
+<section class="examples" aria-labelledby="key"><h2 id="key">Two compositions <small>1×</small></h2><div class="native pair"></div></section>
+</div>
+<noscript>Enable JavaScript to draw the screens offline. The flow and controls are listed below.</noscript>
+<div id="inventory"></div>
+<div class="guide" id="guide">
+<section aria-labelledby="paths"><h2 id="paths">Flow map</h2>
+<dl>
+<dt>Start</dt><dd>Power → boot → Wi-Fi → time sync → idle. A failed connection leads to a network check.</dd>
+<dt>Pair</dt><dd>Phone setup → QR or code → Wi-Fi → verify agent → idle. If verification fails, check the phone.</dd>
+<dt>Talk</dt><dd>Idle → hold Talk → listening → release → sending → transcribing → thinking → reply.</dd>
+<dt>Exceptions</dt><dd>Before sending: Not sent. If delivery is uncertain: check before repeating. If approval is needed, check the agent.</dd>
+<dt>Listen</dt><dd>Reply → hold Next → playback ↔ pause. When playback ends, the headline returns.</dd>
+<dt>Return</dt><dd>Vapor lifts away → black → text. To return, text clears → black → idle. The trigger is still open.</dd>
+<dt>Browse</dt><dd>Hold Previous → menu → tap Talk → Settings or Conversations. Reopen a chat or start a new one.</dd>
+</dl></section>
+<section aria-labelledby="buttons"><h2 id="buttons">Physical controls</h2>
+<dl>
+<dt>Talk</dt><dd>Hold to record, release to send. Tap in a menu to select without recording.</dd>
+<dt>Previous</dt><dd>Press during recording to discard. From v0.2, browse recent chats or hold to open the menu.</dd>
+<dt>Next</dt><dd>Browse recent chats from v0.2. From v0.3, hold to play or pause a detailed reply. Audio never starts on its own.</dd>
+<dt>Lock</dt><dd>From v0.2, slide to disable Talk and discard a recording. Unlocking leaves the microphone off.</dd>
+</dl></section>
+</div>
+<footer><p>Version tags show planned milestones. Messages, values and menu order are examples. The screens are stills, not touch controls.</p><a href="explore.html">See live motion</a><a href="#top">Back to top</a></footer>
+</main>
+<script>
+'use strict';
+(()=>{
+const W=128,H=64, {sin,cos,exp,PI,round}=Math;
+const matrix=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const threshold=(x,y)=>(matrix[(y&3)*4+(x&3)]+.5)/16;
+const bell=(x,y=0)=>exp(-x*x-y*y);
+const clamp=x=>Math.max(0,Math.min(1,x));
+// One continuous plume. Broad, soft sections overlap along a single rising curl.
+function vapor(p,{mode,phase,amp},k){
+ const listen=mode==='listen',think=mode==='think',play=mode==='play';
+ const sway=sin(phase),lift=1-k,fold=think?(.5+.5*sway):0;
+ const spread=listen?.81-.32*amp:think?.94:play?1+.44*amp:1;
+ const path=[32,59, 50,48,88,52,66,36, 44,20,52,16,71,14,
+             96-12*fold,11,100-11*fold,37+5*fold,72-13*fold,23+7*fold];
+ const scale=spread*(.22+.78*k);
+ const density=new Float32Array(W*H);
+ for(let j=0;j<120;j++){
+  const s=j/120,n=Math.floor(j/40),t=j/40-n,r=1-t;
+  function coord(i){return r*r*r*path[i]+3*r*r*t*path[i+2]+3*r*t*t*path[i+4]+t*t*t*path[i+6]}
+  const fade=clamp((s-lift*.59)*8)*clamp((1-s)*4);
+  if(!fade)continue;
+  const flow=sin(phase-s*11);
+  const px=64+scale*(coord(n*6)-64+s*(5*sway+3*flow))+lift*9;
+  const py=coord(n*6+1)+s*(cos(phase)+1.6*flow)-lift*7;
+  const width=(3+8*sin(PI*s)**1.3+flow)*(1-.76*lift);
+  const rx=width*1.53*spread,ry=width*.69;
+  const strength=(.55+.105*flow+(listen?.09+.15*amp:play?.12*amp:0))*fade*(1-.83*lift);
+  for(let y=Math.max(0,round(py-2*ry));y<=Math.min(H-1,round(py+2*ry));y++)
+   for(let x=Math.max(0,round(px-2*rx));x<=Math.min(W-1,round(px+2*rx));x++){
+    const u=(x-px)/rx,v=(y-py)/ry+.38*u;
+    const d=strength*bell(u,v)*(.78+.42*bell(u*1.7,v*1.7));
+    density[y*W+x]=Math.max(density[y*W+x],d);
+   }
+ }
+ // Carry small ripples up through the volume, not across the dither screen.
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const i=y*W+x;
+  if(!density[i])continue;
+  const ripple=sin(.43*y+.18*x+2*phase+1.7*sin(.17*x-.23*y+phase));
+  if(density[i]*(1+.25*ripple)>threshold(x,y))p[i]=1;
+ }
+}
+const font={
+ ' ':[0,0,0,0,0,0,0],'%':[25,25,2,4,8,19,19],'+':[0,4,4,31,4,4,0],
+ '-':[0,0,0,31,0,0,0],'.':[0,0,0,0,0,6,6],'/':[1,1,2,4,8,16,16],
+ '0':[14,17,19,21,25,17,14],'1':[4,12,4,4,4,4,14],'2':[14,17,1,2,4,8,31],
+ '3':[30,1,1,14,1,1,30],'4':[2,6,10,18,31,2,2],'5':[31,16,16,30,1,1,30],
+ '6':[6,8,16,30,17,17,14],'7':[31,1,2,4,8,8,8],':':[0,6,6,0,6,6,0],
+ A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],
+ D:[30,17,17,17,17,17,30],F:[31,16,16,30,16,16,16],G:[15,16,16,23,17,17,15],
+ H:[17,17,17,31,17,17,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],
+ N:[17,25,25,21,19,19,17],O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],
+ Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],
+ T:[31,4,4,4,4,4,4],U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],
+ W:[17,17,17,21,21,21,10],Y:[17,17,10,4,4,4,4],a:[0,0,14,1,15,17,15],
+ b:[16,16,30,17,17,17,30],c:[0,0,14,17,16,17,14],d:[1,1,15,17,17,17,15],
+ e:[0,0,14,17,31,16,14],f:[6,8,8,30,8,8,8],g:[0,0,15,17,17,15,1,14],
+ h:[16,16,30,17,17,17,17],i:[4,0,12,4,4,4,14],k:[16,16,18,20,24,20,18],
+ l:[12,4,4,4,4,4,14],m:[0,0,26,21,21,21,21],n:[0,0,30,17,17,17,17],
+ o:[0,0,14,17,17,17,14],p:[0,0,30,17,17,30,16,16],r:[0,0,22,25,16,16,16],
+ s:[0,0,15,16,14,1,30],t:[8,8,30,8,8,8,6],u:[0,0,17,17,17,17,15],
+ v:[0,0,17,17,17,10,4],w:[0,0,17,17,21,21,10],x:[0,0,17,10,4,10,17],
+ y:[0,0,17,17,17,15,1,14]
+};
+const groups=[
+  {id:'start', title:'Start and setup',
+   note:'On first setup, pair in a phone browser. The QR placeholder and sample code are for layout only.',
+   screens:[
+    {"id":"power","name":"Power on","v":"v0.1","kind":"object","pose":["idle",0,0,0.28]},
+    {"id":"boot","name":"Boot","v":"v0.1","kind":"object","pose":["idle",0,0,0.82]},
+    {"id":"wifi","name":"Wi-Fi connecting","v":"v0.1","kind":"object","pose":["think",22]},
+    {"id":"wifierr","name":"Wi-Fi error","v":"v0.1","kind":"text","lines":["Wi-Fi failed","Check network"]},
+    {"id":"ntp","name":"NTP / time sync","v":"v0.1","kind":"object","pose":["think",0]},
+    {"id":"ntperr","name":"Time sync error","v":"v0.1 · proposed","kind":"text","lines":["Time sync failed","Check connection"]},
+    {"id":"startready","name":"Ready after connection","v":"v0.1","kind":"object","pose":["idle",0]},
+    {"id":"setup","name":"Setup / pairing prompt","v":"v0.4","kind":"text","lines":["Pair with phone","Open setup in","your browser"]},
+    {"id":"pairqr","name":"Pairing QR placeholder","v":"v0.4 · proposed","kind":"text","lines":["QR placeholder","Or enter a code","on your phone"]},
+    {"id":"paircode","name":"Pairing code","v":"v0.4","kind":"text","lines":["On your phone","enter code","123 456"]},
+    {"id":"pairverify","name":"Verify agent connection","v":"v0.4","kind":"object","pose":["think",6]},
+    {"id":"pairfailed","name":"Pairing / verification error","v":"v0.4","kind":"text","lines":["Verification failed","Check phone"]},
+    {"id":"netlist","name":"Saved Wi-Fi networks","v":"v0.4","kind":"list","header":"Wi-Fi networks","lines":["Home network","Add network","Back"],"sel":0},
+    {"id":"netempty","name":"No saved Wi-Fi networks","v":"v0.4 · proposed","kind":"list","header":"Wi-Fi networks","lines":["No networks","Add network","Back"],"sel":1},
+    {"id":"connection","name":"Connection details","v":"v0.4","kind":"list","header":"Connection","lines":["Wi-Fi connected","Agent connected","Back"],"sel":2}
+  ]},
+  {id:'talk', title:'Talk loop',
+   note:'Hold Talk to record. Release to send once, or press Previous while holding to discard. Never resend automatically.',
+   screens:[
+    {"id":"home","name":"Ready / home","v":"v0.1","kind":"object","pose":["idle",14]},
+    {"id":"listening","name":"Recording / listening","v":"v0.1","kind":"object","pose":["listen",2,0.7]},
+    {"id":"sending","name":"Sending","v":"v0.1","kind":"object","pose":["think",24]},
+    {"id":"transcribing","name":"Transcribing","v":"v0.1","kind":"object","pose":["think",28]},
+    {"id":"thinking","name":"Thinking","v":"v0.1","kind":"object","pose":["think",8]},
+    {"id":"transcript","name":"Transcript preview","v":"v0.1 · proposed","kind":"text","lines":["Heard:","Turn the lights","off downstairs"]},
+    {"id":"reply1","name":"Reply · page 1","v":"v0.3","kind":"text","lines":["All set. The lights","are off downstairs."],"page":"1/2"},
+    {"id":"reply2","name":"Reply · page 2","v":"v0.3","kind":"text","lines":["You can turn them","back on any time."],"page":"2/2"},
+    {"id":"approval","name":"Approval needed","v":"v0.1","kind":"text","lines":["Approval needed","Check agent"]},
+    {"id":"finished","name":"Finished","v":"v0.1","kind":"text","lines":["Lights off"]},
+    {"id":"notsent","name":"Not sent","v":"v0.1","kind":"text","lines":["Not sent","Check connection"]},
+    {"id":"unknown","name":"Delivery unknown","v":"v0.1","kind":"text","lines":["Delivery unknown","Check before","repeating"]},
+    {"id":"cancel","name":"Cancelled","v":"v0.1","kind":"text","lines":["Discarded","Not sent"]},
+    {"id":"wifilost","name":"Wi-Fi lost","v":"v0.1","kind":"text","lines":["Wi-Fi lost","Check status"]}
+  ]},
+  {id:'playback', title:'Playback and reading',
+   note:'Hold Next to play or pause. Recording pauses playback. Tap Previous or Next to turn pages (proposed).',
+   screens:[
+    {"id":"playing","name":"Headline + playing","v":"v0.3","kind":"object","pose":["play",3,0.8]},
+    {"id":"paused","name":"Playback paused","v":"v0.3","kind":"object","pose":["play",3,0]},
+    {"id":"ended","name":"Playback ended","v":"v0.3","kind":"text","lines":["Lights off"]},
+    {"id":"volume","name":"Volume adjustment","v":"v0.3 · proposed","kind":"text","lines":["Volume 3/5","Previous -  Next +","Talk to confirm"]},
+    {"id":"read1","name":"Read answer · page 1","v":"v0.3","kind":"text","lines":["Lights are off","downstairs."],"page":"1/2"},
+    {"id":"read2","name":"Read answer · page 2","v":"v0.3","kind":"text","lines":["The hall light","remains on."],"page":"2/2"}
+  ]},
+  {id:'menus', title:'Menus and navigation',
+   note:'Hold Previous to open the menu. Tap Talk to select without recording. Moving the highlight with Previous and Next is proposed.',
+   screens:[
+    {"id":"mainmenu","name":"Main menu · first row","v":"v0.2","kind":"list","header":"Menu","lines":["Conversations","Settings","Status"],"sel":0},
+    {"id":"menumove","name":"Main menu · selected Settings","v":"v0.2","kind":"list","header":"Menu","lines":["Conversations","Settings","Status"],"sel":1},
+    {"id":"menuscroll","name":"Main menu · scrolled","v":"v0.2","kind":"list","header":"Menu","lines":["Status","About","Back"],"sel":1},
+    {"id":"settings","name":"Settings","v":"v0.2","kind":"list","header":"Settings","lines":["Talk Lock","Conversations","Back"],"sel":0},
+    {"id":"settingmore","name":"Settings · scrolled","v":"v1","kind":"list","header":"Settings","lines":["Airplane mode","Wi-Fi","Back"],"sel":0},
+    {"id":"settingsaudio","name":"Settings · volume selected","v":"v0.3 · proposed","kind":"list","header":"Settings","lines":["Volume","Back"],"sel":0},
+    {"id":"settingsagents","name":"Settings · agents selected","v":"v0.4 · proposed","kind":"list","header":"Settings","lines":["Agents","Wi-Fi","Back"],"sel":0},
+    {"id":"locksetting","name":"Talk Lock setting / status","v":"v0.2","kind":"list","header":"Talk Lock","lines":["Physical switch","Unlocked","Back"],"sel":2},
+    {"id":"airsetting","name":"Airplane Mode setting","v":"v1 · proposed","kind":"list","header":"Airplane mode","lines":["Off","On","Back"],"sel":0},
+    {"id":"airconfirm","name":"Airplane Mode · on selected","v":"v1 · proposed","kind":"list","header":"Airplane mode","lines":["Off","On","Back"],"sel":1},
+    {"id":"convlist","name":"Conversation list · first","v":"v0.2","kind":"list","header":"Conversations","lines":["Home","Garden","New chat"],"sel":0},
+    {"id":"convscroll","name":"Conversation list · scrolled","v":"v0.2","kind":"list","header":"Conversations","lines":["Garden","New chat","Back"],"sel":1},
+    {"id":"convmenu","name":"Conversation menu","v":"v0.2 · proposed","kind":"list","header":"Home","lines":["Open","New chat","Back"],"sel":0},
+    {"id":"newconv","name":"New conversation","v":"v0.2","kind":"object","pose":["idle",53]},
+    {"id":"timeout","name":"Conversation timeout","v":"v0.2 · proposed","kind":"list","header":"New chat after","lines":["15 minutes","1 hour","Back"],"sel":0},
+    {"id":"about","name":"About / device info","v":"v0.2 · proposed","kind":"list","header":"About","lines":["Firmware v0.x","Back"],"sel":1},
+    {"id":"status","name":"Battery / connection status","v":"v1","kind":"list","header":"Status","lines":["Wi-Fi connected","Battery 75%","Back"],"sel":2},
+    {"id":"wifisettings","name":"Wi-Fi settings","v":"v0.4 · proposed","kind":"list","header":"Wi-Fi","lines":["Saved networks","Connection info","Back"],"sel":0},
+    {"id":"agentsettings","name":"Agent / provider selection","v":"v0.4 · proposed","kind":"list","header":"Agent","lines":["Home agent","Other agent","Back"],"sel":0},
+    {"id":"agentswitch","name":"Agent verification","v":"v0.4 · proposed","kind":"object","pose":["think",11]}
+  ]},
+  {id:'secondary', title:'Secondary states',
+   note:'Lock discards any recording. Unlocking never starts one. In sleep the display and microphone are off. Press a button to wake.',
+   screens:[
+    {"id":"locked","name":"Locked","v":"v0.2","kind":"text","lines":["Locked","Unlock to talk"]},
+    {"id":"airplane","name":"Airplane mode","v":"v1","kind":"text","lines":["Airplane mode","Wireless off","Talk disabled"]},
+    {"id":"low","name":"Low battery","v":"v1","kind":"text","lines":["Low battery","Connect USB-C"]},
+    {"id":"charging","name":"Charging","v":"v1","kind":"text","lines":["Charging via USB-C","Battery 25%"]},
+    {"id":"sleep","name":"Sleep · display off","v":"v1","kind":"off"},
+    {"id":"wake","name":"Wake","v":"v1","kind":"object","pose":["idle",0,0,0.55]},
+    {"id":"off","name":"Screen off after inactivity","v":"v1 · proposed","kind":"off"},
+    {"id":"disconnected","name":"Agent disconnected","v":"v0.4 · proposed","kind":"text","lines":["Agent offline","Check network"]}
+  ]}
+];
+// A pose samples the original loop: [mode, tick, level, reveal].
+const periods={idle:80,listen:18,think:32,play:24};
+function object(p,[mode,tick,amp=0,k=1]){
+ if(k>0)vapor(p,{mode,phase:2*PI*tick/periods[mode],amp},k);
+}
+// Five-bit rows. Descenders extend a pixel below the seven-row body.
+function type(p,str,y,x=null,size=1,ink=1){
+ if(x===null)x=Math.ceil((W-(6*str.length-1)*size)/2);
+ for(const ch of str){
+  font[ch].forEach((mask,row)=>{
+   for(let col=0;col<5;col++)if(mask&(16>>col)){
+    for(let dy=0;dy<size;dy++){
+     const i=(y+row*size+dy)*W+x+col*size;
+     p.fill(ink,i,i+size);
+    }
+   }
+  });
+  x+=6*size;
+ }
+}
+function list(p,{header,lines,sel}){
+ type(p,header,4,6);
+ lines.forEach((line,n)=>{
+  const y=20+14*n;
+  if(n===sel)p.fill(1,(y-3)*W,(y+10)*W);
+  type(p,line,y,6,1,n===sel?0:1);
+ });
+}
+function message(p,{lines,page}){
+ if(page){
+  lines.forEach((line,n)=>type(p,line,13+13*n,6));
+  type(p,page,51,105);
+ }else if(lines.length===1&&lines[0].length<=10){
+  type(p,lines[0],24,null,2);
+ }else{
+  const top=28-7*(lines.length-1);
+  lines.forEach((line,n)=>type(p,line,top+14*n));
+ }
+}
+function describe(s){
+ switch(s.kind){
+  case 'off':return 'Display off. Black frame.';
+  case 'object':{
+   const [mode,,,k]=s.pose;
+   if(k===0)return 'Black frame before the plume appears.';
+   if(k<1)return 'The plume emerges from black.';
+   if(s.id==='paused')return 'The playback plume rests at zero level.';
+   return {idle:'A broad plume curls upward.',listen:'The plume gathers inward with speech.',think:'The upper curl folds inward and opens.',play:'The plume fans out with sound.'}[mode];
+  }
+  case 'list':return s.header+'. '+s.lines.join('. ')+'. Selected: '+s.lines[s.sel]+'.';
+  case 'text':return s.lines.join(' ')+(s.page?' Page '+s.page:'');
+ }
+}
+function element(name,cls,content){
+ const node=document.createElement(name);
+ if(cls)node.className=cls;
+ if(content)node.textContent=content;
+ return node;
+}
+function render(s){
+ const c=element('canvas');c.width=W;c.height=H;
+ c.setAttribute('role','img');c.setAttribute('aria-label',describe(s));
+ const ctx=c.getContext('2d',{alpha:false}),p=new Uint8Array(W*H);
+ // Start black and choose exactly one composition. Off stays empty.
+ switch(s.kind){
+  case 'object':object(p,s.pose);break;
+  case 'list':list(p,s);break;
+  case 'text':message(p,s);break;
+ }
+ const im=ctx.createImageData(W,H);
+ for(let i=0;i<p.length;i++){
+  if(p[i]){im.data[4*i]=20;im.data[4*i+1]=140;im.data[4*i+2]=255}
+  im.data[4*i+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+ return c;
+}
+function sample(target,s,label){
+ const item=element('div');item.append(render(s),element('p','',label));
+ document.querySelector(target).append(item);
+}
+// Four stills from the reveal. These references are not extra inventory items.
+for(const [k,label] of [[0,'Dark'],[.55,'Emerging'],[.82,'Gathering'],[1,'Idle']]){
+ sample('.film',{kind:'object',pose:['idle',0,0,k]},label);
+}
+sample('.pair',{kind:'object',pose:['listen',2,.7]},'Object — no text');
+sample('.pair',{kind:'text',lines:['Lights off']},'Text — pure black');
+for(const group of groups){
+ const section=element('section','group');section.id=group.id;
+ const line=element('div','line'),heading=element('h2','',group.title);
+ heading.id=group.id+'-heading';section.setAttribute('aria-labelledby',heading.id);
+ line.append(heading,element('small','',group.screens.length+' screens'));
+ const sheet=element('div','sheet');
+ for(const s of group.screens){
+  const frame=element('figure','screen');frame.id=s.id;frame.dataset.kind=s.kind;
+  const label=element('figcaption');label.append(element('span','',s.name),element('small','',s.v));
+  frame.append(render(s),label);sheet.append(frame);
+ }
+ const end=element('div','end'),link=element('a','','Back to top');link.href='#top';end.append(link);
+ section.append(line,element('p','',group.note),sheet,end);
+ document.querySelector('#inventory').append(section);
+}
+})();
+</script>
+</body>
+</html>

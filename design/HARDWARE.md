@@ -8,7 +8,7 @@ Start with USB power and a computer. No battery or case is needed through v0.4. 
 - **v0.0.2 — Read on screen.** Check that the OLED shows the same short reply without cutting off text.
 - **v0.0.3 — Try the buttons.** Hold Talk and release to send a typed question once. Press Previous while holding Talk to cancel.
 - **v0.0.4a — Speak, stubbed.** Hold Talk to stream a built-in spoken question to Whisper, send the transcript and read the reply. Implemented and bench-verified; needs no microphone, pins or new parts. Check that cancelling discards the stream.
-- **v0.0.4b — Real microphone.** Connect the SPH0645 I²S mic, confirm 16 kHz capture and repeat the same test. I²S pins are assigned here. The owned WM8960 HAT may stand in as a bench microphone, and as the bench speaker for v0.1 and v0.3; the finished device keeps the SPH0645 and MAX98357A.
+- **v0.0.4b — Real microphone.** I²S: BCLK GPIO26, LRCLK GPIO25, DIN GPIO27; DAC data GPIO13 reserved for v0.1 playback. I²C (WM8960): SDA GPIO32, SCL GPIO33, codec address `0x1A`. Use the owned WM8960 HAT (onboard MEMS mics and 24 MHz oscillator; bench-only) or the final SPH0645 (3.3 V, SEL low = left channel), never both at once. Capture contract: 16 kHz mono 16-bit PCM. Firmware capture is implemented; physical capture and level validation are pending.
 - **v0.1 — Run a command.** Hear a tone and see Hermes’s status and result. If Wi-Fi drops before confirmation, show “Delivery unknown” without resending.
 - **v0.2 — Follow up and lock Talk.** Browse and reopen conversations. Locking mid-recording discards the clip. Unlocking never starts a recording.
 - **v0.3 — Listen.** Hold Next to play or pause a detailed reply. Check volume control and confirm recording pauses playback. Never autoplay.

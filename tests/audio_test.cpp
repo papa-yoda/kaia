@@ -372,6 +372,95 @@ void transcriptFeedsSession() {
   std::cout << "PASS pipeline: transcript stages through Session unchanged and sends once\n";
 }
 
+void pcmRingBuffer() {
+  uint8_t storage[16];
+  bloke::PcmRingBuffer ring(storage, sizeof(storage));
+  uint8_t out[16];
+
+  // Empty buffer reads nothing.
+  CHECK(ring.available() == 0);
+  CHECK(ring.read(out, sizeof(out)) == 0);
+
+  // Basic write/read, byte-for-byte.
+  const uint8_t pcm[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+  CHECK(ring.write(pcm, sizeof(pcm)) == sizeof(pcm));
+  CHECK(ring.available() == 8);
+  CHECK(ring.read(out, sizeof(out)) == 8);
+  CHECK(std::memcmp(out, pcm, 8) == 0);
+  CHECK(ring.available() == 0);
+
+  // Partial reads consume in order.
+  CHECK(ring.write(pcm, sizeof(pcm)) == 8);
+  CHECK(ring.read(out, 4) == 4);
+  CHECK(std::memcmp(out, pcm, 4) == 0);
+  CHECK(ring.available() == 4);
+  CHECK(ring.read(out, 4) == 4);
+  CHECK(std::memcmp(out, pcm + 4, 4) == 0);
+  CHECK(ring.available() == 0);
+
+  // Wrap-around: drain partway, then write past the storage end.
+  CHECK(ring.write(pcm, sizeof(pcm)) == 8);
+  CHECK(ring.read(out, 4) == 4);  // Head now mid-buffer.
+  const uint8_t more[10] = {10, 11, 12, 13, 14, 15, 16, 17, 18, 19};
+  CHECK(ring.write(more, sizeof(more)) == 10);  // Wraps around.
+  CHECK(ring.available() == 14);
+  CHECK(ring.read(out, 14) == 14);
+  CHECK(std::memcmp(out, pcm + 4, 4) == 0);
+  CHECK(std::memcmp(out + 4, more, 10) == 0);
+  CHECK(ring.available() == 0);
+
+  // Overflow drops the oldest whole frames and keeps the newest.
+  CHECK(ring.write(pcm, sizeof(pcm)) == 8);   // 0..7 stored.
+  CHECK(ring.write(more, sizeof(more)) == 10);  // Needs 18 > 16: drops 0..1.
+  CHECK(ring.available() == 16);
+  CHECK(ring.read(out, 16) == 16);
+  CHECK(std::memcmp(out, pcm + 2, 6) == 0);
+  CHECK(std::memcmp(out + 6, more, 10) == 0);
+
+  // A write larger than capacity keeps only the last capacity bytes.
+  const uint8_t big[20] = {0,  1,  2,  3,  4,  5,  6,  7,  8,  9,
+                           10, 11, 12, 13, 14, 15, 16, 17, 18, 19};
+  CHECK(ring.write(big, sizeof(big)) == 16);
+  CHECK(ring.available() == 16);
+  CHECK(ring.read(out, sizeof(out)) == 16);
+  CHECK(std::memcmp(out, big + 4, 16) == 0);
+  CHECK(ring.available() == 0);
+
+  // Odd byte counts round down to whole 16-bit frames.
+  CHECK(ring.write(big, 7) == 6);
+  CHECK(ring.available() == 6);
+  CHECK(ring.read(out, 5) == 4);  // Never an odd byte count.
+  CHECK(std::memcmp(out, big, 4) == 0);
+  CHECK(ring.available() == 2);
+
+  // Clear resets to empty; the buffer stays usable.
+  ring.clear();
+  CHECK(ring.available() == 0);
+  CHECK(ring.read(out, sizeof(out)) == 0);
+  CHECK(ring.write(pcm, sizeof(pcm)) == 8);
+  CHECK(ring.read(out, 8) == 8);
+  CHECK(std::memcmp(out, pcm, 8) == 0);
+
+  // An odd capacity rounds down to whole frames.
+  uint8_t oddStorage[9];
+  bloke::PcmRingBuffer odd(oddStorage, sizeof(oddStorage));  // Capacity 8.
+  CHECK(odd.write(pcm, sizeof(pcm)) == 8);
+  CHECK(odd.available() == 8);
+  CHECK(odd.write(pcm, 2) == 2);  // Full: drops the two oldest bytes.
+  CHECK(odd.available() == 8);
+  CHECK(odd.read(out, 8) == 8);
+  CHECK(std::memcmp(out, pcm + 2, 6) == 0);
+  CHECK(out[6] == pcm[0] && out[7] == pcm[1]);
+
+  // Capacity 0 is safe: writes and reads are no-ops.
+  bloke::PcmRingBuffer empty(storage, 0);
+  CHECK(empty.available() == 0);
+  CHECK(empty.write(pcm, sizeof(pcm)) == 0);
+  CHECK(empty.read(out, sizeof(out)) == 0);
+
+  std::cout << "PASS pcm ring: empty reads 0, byte-for-byte, partial reads, wrap-around, overflow drops oldest, oversize write keeps last, odd counts round down, clear, available\n";
+}
+
 int main() {
   stubSource();
   recorder();
@@ -383,4 +472,5 @@ int main() {
   transcriptParsing();
   wyomingSettings();
   transcriptFeedsSession();
+  pcmRingBuffer();
 }

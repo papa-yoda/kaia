@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nebula and Vapor · OLED motion study</title>
+<style>
+:root{color-scheme:dark;background:#09111a;color:#f0f6fc;font:16px/1.45 system-ui,sans-serif;accent-color:#aed9ff;scrollbar-color:#607c94 #09111a}
+*{box-sizing:border-box}::selection{color:#09111a;background:#aed9ff}
+body,h1,h2,h3,p,figure{margin:0}main{max-width:1104px;padding:30px 20px 56px;margin:auto}
+header,.controls,.pair,.native,.heading,.band{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2{letter-spacing:-.025em;line-height:1.15}h1{font-size:1.65rem}h2{font-size:1.45rem}h3{font-size:1.04rem;font-weight:600}
+p,.meta,small,output{color:#bbcede;font-size:.92rem}.meta,output,small{font-variant-numeric:tabular-nums}
+.controls{border-block:1px solid #415769;margin:20px 0 24px;padding:14px 0;gap:10px 18px}
+label,.actions{display:flex;align-items:center;gap:10px;min-height:44px}select,button,input{font:inherit;cursor:pointer;margin:0;min-height:44px}
+select,button{border:1px solid #70879a;border-radius:5px;background:#11202d;color:inherit;padding:7px 12px}select{max-width:100%;min-width:0}button{font-weight:600}
+#play{background:#aed9ff;color:#09111a;border-color:#aed9ff;min-width:9.7em}#play:hover{background:#d3eaff}#pause{min-width:5.6em}#pause:hover,select:hover{border-color:#d3eaff}
+:focus-visible{outline:3px solid #ffdb93;outline-offset:3px}input{width:clamp(95px,14vw,180px);min-width:0;flex:auto}output{min-width:4ch;text-align:right}
+.pair{--size:512px;gap:26px;align-items:flex-start}.theme{width:var(--size)}.heading{margin-bottom:12px}
+canvas{display:block;background:#000;image-rendering:pixelated;outline:1px solid #3c5264}.large{width:100%;height:auto}
+.native{margin-top:14px;justify-content:flex-start;gap:12px}.native p{flex:1;min-width:14ch}.heading small:after{content:'4×'}
+#note{margin:26px 0 0;color:#aed9ff}.strips{margin-top:24px;border-top:1px solid #415769;padding-top:20px}
+.strip{display:grid;grid-template-columns:92px repeat(7,128px);justify-content:space-between;row-gap:9px;align-items:center;margin-top:18px}
+.strip h3{grid-column:1/-1}.strip b{font-size:.94rem;font-weight:550;color:#c3d2e0}
+@media(max-width:1119px){.pair{--size:384px;justify-content:space-evenly}.heading small:after{content:'3×'}main{max-width:906px}.controls{justify-content:flex-start}.actions{margin-left:auto}.strip{grid-template-columns:repeat(2,128px);grid-template-rows:auto auto repeat(7,64px);grid-auto-flow:column;gap:9px 16px}.strip h3{grid-column:1/-1}.strips{display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:0 20px}.band{width:100%}}
+@media(max-width:859px){.pair{--size:256px;row-gap:37px}.heading small:after{content:'2×'}.native p{min-width:0}.controls{gap:6px 14px}.actions{margin:0}.controls label{flex:1 1 260px}select{flex:1}main{padding:20px 16px 40px}.native{gap:8px}.native p{font-size:.875rem;line-height:1.35}.native{display:grid;grid-template-columns:128px 1fr;position:relative}.native canvas{grid-column:1;grid-row:1}.native p{grid-column:2;grid-row:1}.native span{position:absolute;left:0;top:100%;font-size:.8rem;color:#bbcede}.theme{display:grid;grid-template-columns:100%}.strip{gap:9px 12px}}
+@media(min-width:434px) and (max-width:591px){.pair{--size:384px}.heading small:after{content:'3×'}.native p{flex-basis:14ch}}
+@media(max-width:591px){.controls{margin:12px 0 20px;padding:10px 0}.actions{width:100%}#play{flex:1}.native{margin-top:10px}.heading{margin-bottom:10px}header{gap:5px}.band{gap:6px}.strips{row-gap:12px}}
+@media(max-width:307px){main{padding-inline:6px}.actions{flex-wrap:wrap}.strip{column-gap:4px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>OLED motion study</h1><span class="meta">128 × 64 pixels · 1 bit · 10 fps</span></header>
+<div class="controls">
+<label>State <select id="state">
+<option value="idle">Idle</option><option value="listen">Listening</option><option value="think">Thinking</option><option value="play">Playback</option><option value="reply">Reply</option><option value="sent">Not sent</option><option value="unknown">Delivery unknown</option><option value="approve">Approval</option>
+</select></label>
+<label>Audio level <input type="range" id="level" min="0" max="100" value="70" aria-describedby="note"><output for="level" id="value">70%</output></label>
+<div class="actions"><button id="play">Play sequence</button><button id="pause">Pause</button></div>
+</div>
+<noscript>Enable JavaScript for this offline study. The frame descriptions are in EXPLORE.md.</noscript>
+<div class="pair"></div>
+<p id="note" role="status"></p>
+<section class="strips" aria-labelledby="changes"><div class="band"><h2 id="changes">Transitions</h2><span class="meta">100 ms per frame · 1×</span></div></section>
+</main>
+<script>
+'use strict';
+(()=>{
+const W=128,H=64, {sin,cos,exp,PI,round}=Math;
+const matrix=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const threshold=(x,y)=>(matrix[(y&3)*4+(x&3)]+.5)/16;
+const bell=(x,y=0)=>exp(-x*x-y*y);
+const clamp=x=>Math.max(0,Math.min(1,x));
+// Keep the dither screen fixed while the material moves beneath it.
+function nebula(p,{mode,phase,amp},k){
+ const listen=mode==='listen',think=mode==='think',play=mode==='play';
+ if(k<.1){p[31*W+68]=1;return}
+ const sx=k*(listen?.76-.29*amp:think?.78:play?1+.25*amp:1);
+ const sy=k*(listen?1+.25*amp:think?.84:play?.83+.14*amp:1);
+ const drift=sin(phase),inward=listen?1-phase/(PI*2):0;
+ const swell=think?14*sin(phase):listen?16*inward:play?36*phase/(2*PI):0;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const u=(x-68)/sx, v=(y-31)/sy+.34*u;
+  if(Math.abs(v)>30||Math.abs(u)>57)continue;
+  const a=u+2.3*sin(v*.28+u*.073+drift*.4)+1.4*sin(v*.53-u*.22);
+  const b=v+2.6*sin(u*.16+drift*.42)+1.35*cos(v*.38-u*.29)+.65*sin(u*.55+v*.49);
+  const body=.51*bell((a+18)/18,(b+5)/10)+.69*bell((a-6)/18,(b+2)/12)+.38*bell((a-22)/12,(b-6)/9);
+  const lane=b-2.7-3.3*sin(.125*a+.5*drift);
+  const lip=bell(lane/2.3),dust=bell((lane-3.6)/3.2);
+  const focus=bell((a+1)/(6+5*amp),(b+1)/(4+3*amp));
+  const pulse=bell((Math.abs(a)-swell)/6);
+  const light=think?.68*pulse:listen?.5*pulse+.26*amp:play?amp*(.28+.92*pulse):0;
+  const d=body*(.84+.06*drift+.58*lip-.87*dust+light)+(.64+.5*amp)*focus;
+  if((d-.065)*(.58+.42*k)>threshold(x,y))p[y*W+x]=1;
+ }
+ for(const [x,y,cut] of [[19,26,.81],[39,12,.94],[92,48,.68],[111,35,.89],[81,8,.75]])if(k>cut)p[y*W+x]=1;
+}
+// One continuous plume. Broad, soft sections overlap along a single rising curl.
+function vapor(p,{mode,phase,amp},k){
+ const listen=mode==='listen',think=mode==='think',play=mode==='play';
+ const sway=sin(phase),lift=1-k,fold=think?(.5+.5*sway):0;
+ const spread=listen?.81-.32*amp:think?.94:play?1+.44*amp:1;
+ const path=[32,59, 50,48,88,52,66,36, 44,20,52,16,71,14,
+             96-12*fold,11,100-11*fold,37+5*fold,72-13*fold,23+7*fold];
+ const scale=spread*(.22+.78*k);
+ const density=new Float32Array(W*H);
+ for(let j=0;j<120;j++){
+  const s=j/120,n=Math.floor(j/40),t=j/40-n,r=1-t;
+  function coord(i){return r*r*r*path[i]+3*r*r*t*path[i+2]+3*r*t*t*path[i+4]+t*t*t*path[i+6]}
+  const fade=clamp((s-lift*.59)*8)*clamp((1-s)*4);
+  if(!fade)continue;
+  const flow=sin(phase-s*11);
+  const px=64+scale*(coord(n*6)-64+s*(5*sway+3*flow))+lift*9;
+  const py=coord(n*6+1)+s*(cos(phase)+1.6*flow)-lift*7;
+  const width=(3+8*sin(PI*s)**1.3+flow)*(1-.76*lift);
+  const rx=width*1.53*spread,ry=width*.69;
+  const strength=(.55+.105*flow+(listen?.09+.15*amp:play?.12*amp:0))*fade*(1-.83*lift);
+  for(let y=Math.max(0,round(py-2*ry));y<=Math.min(H-1,round(py+2*ry));y++)
+   for(let x=Math.max(0,round(px-2*rx));x<=Math.min(W-1,round(px+2*rx));x++){
+    const u=(x-px)/rx,v=(y-py)/ry+.38*u;
+    const d=strength*bell(u,v)*(.78+.42*bell(u*1.7,v*1.7));
+    density[y*W+x]=Math.max(density[y*W+x],d);
+   }
+ }
+ // Carry small ripples up through the volume, not across the dither screen.
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const i=y*W+x;
+  if(!density[i])continue;
+  const ripple=sin(.43*y+.18*x+2*phase+1.7*sin(.17*x-.23*y+phase));
+  if(density[i]*(1+.25*ripple)>threshold(x,y))p[i]=1;
+ }
+}
+// Each row is a five-bit mask. These are the sample glyphs only.
+const font={
+ ' ':[0,0,0,0,0,0,0],L:[16,16,16,16,16,16,31],N:[17,25,25,21,19,19,17],
+ D:[30,17,17,17,17,17,30],S:[15,16,16,14,1,1,30],a:[0,0,14,1,15,17,15],
+ d:[1,1,15,17,17,17,15],e:[0,0,14,17,31,16,14],f:[6,8,8,30,8,8,8],
+ g:[0,0,15,17,17,15,1,14],h:[16,16,30,17,17,17,17],i:[4,0,12,4,4,4,14],
+ k:[16,16,18,20,24,20,18],l:[12,4,4,4,4,4,14],m:[0,0,26,21,21,21,21],
+ n:[0,0,30,17,17,17,17],o:[0,0,14,17,17,17,14],r:[0,0,22,25,16,16,16],
+ s:[0,0,15,16,14,1,30],t:[8,8,30,8,8,8,6],u:[0,0,17,17,17,17,15],
+ v:[0,0,17,17,17,10,4],w:[0,0,17,17,21,21,10],y:[0,0,17,17,17,15,1,14],
+ '?':[14,17,1,2,4,0,4]
+};
+const messages={reply:['Lights off'],sent:['Not sent'],unknown:['Delivery','unknown'],approve:['Send the','email?']};
+function typeset(p,lines){
+ lines.forEach((line,j)=>{
+  const top=24-10*(lines.length-1)+20*j;
+  [...line].forEach((letter,i)=>font[letter].forEach((row,y)=>{
+   for(let x=0;x<5;x++)if(row&(16>>x)){
+    const at=(top+2*y)*W+65-line.length*6+i*12+2*x;
+    p[at]=p[at+1]=p[at+W]=p[at+W+1]=1;
+   }
+  }));
+ });
+}
+const $=sel=>document.querySelector(sel),state=$('#state'),level=$('#level'),play=$('#play'),pause=$('#pause');
+const themes=[{name:'Nebula',paint:nebula,idle:'One cloud drifts around a dark seam.',listen:'The edges pull in. Louder sounds tighten the bright core.',think:'A dense fold moves back and forth through the cloud.',play:'Each sound spreads light out from the core.'},
+ {name:'Vapor',paint:vapor,idle:'One broad plume drifts up and curls back on itself.',listen:'Louder sounds pull the plume into a denser curl.',think:'The top of the plume folds inward, then opens again.',play:'The plume fans outward as the sound grows louder.'}];
+function canvas(parent,large=false){
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ if(large){c.className='large';c.setAttribute('role','img')}else c.setAttribute('aria-hidden','true');
+ parent.append(c);return c.getContext('2d',{alpha:false});
+}
+for(const theme of themes){
+ const section=document.createElement('section');section.className='theme';
+ section.innerHTML=`<div class="heading"><h2>${theme.name}</h2><small aria-hidden="true"></small></div>`;
+ theme.ctx=canvas(section,true);
+ const native=document.createElement('div');native.className='native';theme.native=canvas(native);
+ const scale=document.createElement('span');scale.textContent='1×';
+ theme.copy=document.createElement('p');native.append(scale,theme.copy);section.append(native);$('.pair').append(section);
+}
+// A fresh black plane per frame. Type and material are mutually exclusive.
+function draw(theme,ctx,pose,k,msg){
+ const pixels=new Uint8Array(W*H);
+ if(msg)typeset(pixels,messages[msg]);else if(k>0)theme.paint(pixels,pose,k);
+ const im=ctx.createImageData(W,H);
+ for(let i=0;i<pixels.length;i++){
+  if(pixels[i]){im.data[4*i]=20;im.data[4*i+1]=140;im.data[4*i+2]=255}
+  im.data[4*i+3]=255;
+ }
+ ctx.putImageData(im,0,0);
+}
+const steps=[0,.08,.28,.55,.82,1];
+for(const back of [false,true]){
+ const strip=document.createElement('div');strip.className='strip';
+ strip.innerHTML=`<h3>${back?'Reply to idle':'Playback to reply'}</h3>`;
+ strip.setAttribute('role','group');strip.setAttribute('aria-label',back?'Text disappears, then black, then the cloud expands and the plume gathers.':'The cloud shrinks to a point and the plume lifts away. Both go black before the reply.');
+ for(const theme of themes){
+  const label=document.createElement('b');label.textContent=theme.name;strip.append(label);
+  for(const i of (back?[-1,0,1,2,3,4,5]:[5,4,3,2,1,0,-1])){
+   draw(theme,canvas(strip),{mode:back?'idle':'play',phase:0,amp:back?0:.49},steps[i],i<0?'reply':null);
+  }
+ }
+ $('.strips').append(strip);
+}
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const periods={idle:80,listen:18,think:32,play:24};
+const demo=['idle','listen','think','play','reply'];
+let still=reduce.matches,sequence=-1,tick=0,stage=5,mode='idle',msg=null,visible=true,timer;
+function render(){
+ const phase=2*PI*tick/periods[mode];
+ const envelope=still?1:.69+.20*sin(phase*2)+.11*cos(phase*5);
+ const amp=(mode==='listen'||mode==='play')?Number(level.value)*envelope/100:0;
+ const transition=msg?'':messages[state.value]?'Clearing':stage<5?'Returning':'';
+ const words=msg?messages[msg].join(' '):'';
+ for(const theme of themes){
+  draw(theme,theme.ctx,{mode,phase,amp},steps[stage],msg);
+  theme.native.drawImage(theme.ctx.canvas,0,0);
+  const caption=words||transition||theme[mode];
+  if(theme.copy.textContent!==caption){
+   theme.copy.textContent=caption;
+   theme.ctx.canvas.setAttribute('aria-label',theme.name+': '+caption);
+  }
+ }
+ const note=msg?'Choose Return to idle to bring the animation back.':transition?transition+'…':sequence>=0?'Sequence: '+state.selectedOptions[0].textContent+'. Simulated audio only.':
+ 'Audio level controls listening and playback. No microphone or sound.';
+ const status=(still?'Still frames. ':'')+note;
+ if($('#note').textContent!==status)$('#note').textContent=status;
+ const action=msg?'Return to idle':sequence>=0?'Stop sequence':'Play sequence';
+ if(play.textContent!==action)play.textContent=action;
+ const toggle=still?'Resume':'Pause';
+ if(pause.textContent!==toggle)pause.textContent=toggle;
+}
+function choose(next){
+ state.value=next;
+ if(messages[next]){
+  if(msg)msg=next;
+ }else{
+  msg=null;mode=next;tick=0;
+ }
+ update();
+}
+function update(){
+ clearTimeout(timer);render();
+ if(!msg&&!document.hidden&&((visible&&!still)||sequence>=0||stage<5||messages[state.value]))timer=setTimeout(advance,100);
+}
+function advance(){
+ if(messages[state.value]){
+  if(stage>0)stage=still?0:stage-1;
+  else{msg=state.value;sequence=-1}
+ }else if(stage<5)stage=still?5:stage+1;
+ else if(sequence>=0&&++sequenceFrame>=20){sequenceFrame=0;choose(demo[++sequence]);return}
+ else if(!still)tick=(tick+1)%periods[mode];
+ else if(sequence<0)return;
+ update();
+}
+let sequenceFrame=0;
+state.onchange=()=>{sequence=-1;choose(state.value)};
+level.oninput=()=>{$('#value').value=level.value+'%';render()};
+play.onclick=()=>{
+ if(msg||sequence>=0){sequence=-1;choose('idle')}
+ else{sequence=0;sequenceFrame=0;choose('idle')}
+};
+pause.onclick=()=>{still=!still;if(still)sequence=-1;update()};
+reduce.onchange=()=>{still=reduce.matches;sequence=-1;update()};
+document.addEventListener('visibilitychange',update);
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe($('.pair'));
+update();
+})();
+</script>
+</body>
+</html>
