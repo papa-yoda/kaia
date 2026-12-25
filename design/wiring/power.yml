@@ -1,0 +1,117 @@
+# kaia v1.0 power tree: 1S cell + PCM -> USB-C power-path charger ->
+# 3.3 V low-Iq buck-boost (ESP32/OLED/mic) and EN-gated 5 V boost (amp only).
+# Architecture A; see design/BATTERY.md. NOT bench wiring.
+# All parts are candidates, not approved. Charge ~300 mA (0.5 C for 600 mAh).
+# AMP_SD, EN_5V and VBAT_ADC are GPIO PLACEHOLDERS pending pin assignment.
+# Wake buttons must move to RTC GPIOs (32/33) - separate change.
+# The 3.3 V rail also needs the DevKit 5 V/USB bridge out of the sleep path.
+# Render: bash scripts/wiring.sh power
+
+connectors:
+  USB_C:
+    type: USB-C receptacle (sink)
+    notes: 5.1 kOhm Rd on CC1 and CC2; ESD and 10 uF or more at VBUS.
+    show_pincount: false
+    pins: [VBUS, GND, CC1, CC2]
+
+  RD:
+    type: 2x 5.1 kOhm Rd to GND
+    show_pincount: false
+    pins: [CC1, CC2, GND]
+
+  CELL:
+    type: 1S LiPo 600 mAh 2C + PCM (THOR-503040 class)
+    notes: Keyed 2-pin connector (PH2.0). Fallback KBT-702250PL 800 mAh 2C.
+    show_pincount: false
+    pins: [VBAT, GND]
+
+  NTC:
+    type: Cell NTC (optional, 10 kOhm)
+    show_pincount: false
+    pins: [TS, GND]
+
+  CHARGER:
+    type: Power-path charger (MCP73871 / BQ24074 class)
+    notes: Candidate, not approved.
+    show_pincount: false
+    pins: [VBUS, GND, BAT, SYS, TS]
+
+  BOOST33:
+    type: 3.3 V low-Iq buck-boost (at least 500 mA)
+    notes: EN tied to VIN (always on).
+    show_pincount: false
+    pins: [VIN, GND, 3V3]
+
+  BOOST5:
+    type: EN-gated 5 V boost (at least 250 mA)
+    notes: Off by default; EN high only during playback.
+    show_pincount: false
+    pins: [SYS, GND, EN, 5V]
+
+  AMP:
+    type: Adafruit #3006 MAX98357A
+    notes: SD has 1 MOhm pull-up on breakout; drive low to shut down.
+    show_pincount: false
+    pins: [Vin, GND, SD]
+
+  ESP32:
+    type: ELEGOO ESP32 DevKit V1
+    notes: AMP_SD, EN_5V, VBAT_ADC are PLACEHOLDERS pending pin assignment.
+    show_pincount: false
+    pins: [3V3, GND, AMP_SD, EN_5V, VBAT_ADC]
+
+  OLED:
+    type: 2.42-inch OLED (SSD1309, 7-pin SPI)
+    show_pincount: false
+    pins: [VCC, GND]
+
+  SPH0645:
+    type: Adafruit #3421 SPH0645 I2S microphone
+    show_pincount: false
+    pins: [3V, GND]
+
+  VDIV:
+    type: VBAT divider 1 MOhm / 1 MOhm + 100 nF
+    show_pincount: false
+    pins: [VBAT, GND, ADC]
+
+connections:
+  # USB-C input and sink termination (5.1 kOhm Rd)
+  - [USB_C: [VBUS], --, CHARGER: [VBUS]]
+  - [USB_C: [GND], --, CHARGER: [GND]]
+  - [USB_C: [CC1], --, RD: [CC1]]
+  - [USB_C: [CC2], --, RD: [CC2]]
+  - [RD: [GND], --, USB_C: [GND]]
+  # 1S cell + PCM (2-pin) and optional NTC
+  - [CELL: [VBAT], --, CHARGER: [BAT]]
+  - [CELL: [GND], --, CHARGER: [GND]]
+  - [NTC: [TS], --, CHARGER: [TS]]
+  - [NTC: [GND], --, CHARGER: [GND]]
+  # charger SYS rail -> 3.3 V buck-boost and EN-gated 5 V boost
+  - [CHARGER: [SYS], --, BOOST33: [VIN]]
+  - [CHARGER: [SYS], --, BOOST5: [SYS]]
+  - [CHARGER: [GND], --, BOOST33: [GND]]
+  - [CHARGER: [GND], --, BOOST5: [GND]]
+  # 3.3 V rail: ESP32, OLED, microphone
+  - [BOOST33: [3V3], --, ESP32: [3V3]]
+  - [BOOST33: [3V3], --, OLED: [VCC]]
+  - [BOOST33: [3V3], --, SPH0645: [3V]]
+  - [BOOST33: [GND], --, ESP32: [GND]]
+  - [BOOST33: [GND], --, OLED: [GND]]
+  - [BOOST33: [GND], --, SPH0645: [GND]]
+  # 5 V rail: amplifier only
+  - [BOOST5: [5V], --, AMP: [Vin]]
+  - [BOOST5: [GND], --, AMP: [GND]]
+  # control lines from ESP32 (GPIO placeholders)
+  - [ESP32: [AMP_SD], --, AMP: [SD]]
+  - [ESP32: [EN_5V], --, BOOST5: [EN]]
+  # battery monitor divider
+  - [VDIV: [VBAT], --, CHARGER: [BAT]]
+  - [VDIV: [GND], --, CHARGER: [GND]]
+  - [VDIV: [ADC], --, ESP32: [VBAT_ADC]]
+
+# Draw each wire as a plain solid line (WireViz mate arrows default to dashed).
+tweak:
+  override:
+    edge:
+      style: bold

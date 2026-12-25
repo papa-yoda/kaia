@@ -30,6 +30,16 @@ int inkCount(const kaia::UiRenderer& ui) {
   return count;
 }
 
+int rightmostInk(const kaia::UiRenderer& ui, int yFirst, int yLast) {
+  int right = -1;
+  for (int y = yFirst; y <= yLast; ++y) {
+    for (int x = 0; x < kaia::kUiWidth; ++x) {
+      if (pixel(ui, x, y) && x > right) right = x;
+    }
+  }
+  return right;
+}
+
 bool same(const kaia::UiRenderer& a, const kaia::UiRenderer& b) {
   return std::memcmp(a.buffer(), b.buffer(), kaia::kUiBufferBytes) == 0;
 }
@@ -177,6 +187,55 @@ void messages() {
   kaia::UiRenderer twoLines;
   twoLines.drawMessage({"Not sent", "Check connection"});
   CHECK(inkCount(twoLines) > 0);
+  // 20- and 21-character lines render their last glyph fully on both pages.
+  for (const char* indicator : {"1/2", "2/2"}) {
+    kaia::UiRenderer twenty;
+    twenty.drawMessage({"ABCDEFGHIJKLMNOPQRST"}, indicator);
+    CHECK(pixel(twenty, 124, 13) == 1);
+    CHECK(rightmostInk(twenty, 13, 24) == 124);
+
+    kaia::UiRenderer twentyOne;
+    twentyOne.drawMessage({"ABCDEFGHIJKLMNOPQRSTU"}, indicator);
+    CHECK(pixel(twentyOne, 127, 13) == 1);
+    CHECK(rightmostInk(twentyOne, 13, 24) == 127);
+  }
+
+  // Page indicators are right-aligned by width with a 6px margin, so 1/2,
+  // 1/10 and 10/10 all end at column 121 and leave columns 122..127 clear.
+  for (const char* indicator : {"1/2", "1/10", "10/10"}) {
+    kaia::UiRenderer ui;
+    ui.drawMessage({"Read"}, indicator);
+    CHECK(rightmostInk(ui, 51, 58) == 121);
+    for (int y = 51; y <= 58; ++y) {
+      for (int x = 122; x < kaia::kUiWidth; ++x) {
+        CHECK(pixel(ui, x, y) == 0);
+      }
+    }
+  }
+
+  // Typographic punctuation folds to ASCII; accented Latin letters keep
+  // their base letter, and unsupported codepoints become visible '?'.
+  auto lines = kaia::UiRenderer::wrapLines("caf\xC3\xA9 can\xE2\x80\x99t", 2);
+  CHECK(lines.size() == 1);
+  CHECK(lines[0] == "cafe can't");
+
+  lines = kaia::UiRenderer::wrapLines(
+      "\xE2\x80\x9C" "ok\xE2\x80\x9D \xE2\x80\x94 " "wait\xE2\x80\xA6", 2);
+  CHECK(lines.size() == 1);
+  CHECK(lines[0] == "\"ok\" - wait...");
+
+  lines = kaia::UiRenderer::wrapLines(
+      "\xE4\xBD\xA0\xE5\xA5\xBD \xF0\x9F\x98\x80", 1);
+  CHECK(lines.size() == 1);
+  CHECK(lines[0] == "?? ?");  // Two CJK glyphs and one emoji: all visible.
+
+  // Rendering the raw UTF-8 line matches its normalized ASCII equivalent.
+  kaia::UiRenderer accents;
+  accents.drawMessage({"caf\xC3\xA9 can\xE2\x80\x99t"});
+  kaia::UiRenderer plain;
+  plain.drawMessage({"cafe can't"});
+  CHECK(same(accents, plain));
+
   kaia::UiRenderer page;
   page.drawMessage({"All set. The lights", "are off downstairs."}, "1/2");
   CHECK(!same(twoLines, page));
@@ -215,10 +274,26 @@ void wrapping() {
   CHECK(lines.back().size() <= 21 && lines.back().size() >= 3);
   CHECK(lines.back().substr(lines.back().size() - 3) == "...");
 
-  // Non-ASCII bytes are treated as whitespace, not glyph boxes.
+  // Typographic punctuation folds to ASCII instead of vanishing.
   lines = kaia::UiRenderer::wrapLines("Lights \xE2\x80\x94 off", 2);
   CHECK(lines.size() == 1);
-  CHECK(lines[0] == "Lights off");
+  CHECK(lines[0] == "Lights - off");
+
+  // Long accented/unsupported text still wraps without losing content.
+  lines = kaia::UiRenderer::wrapLines(
+      "caf\xC3\xA9 can\xE2\x80\x99t stop \xE4\xBD\xA0\xE5\xA5\xBD right now",
+      2);
+  CHECK(lines.size() == 2);
+  CHECK(lines[0] == "cafe can't stop ??");
+  CHECK(lines[1] == "right now");
+
+  // Paged wrapping at 20 glyphs leaves room for the x=6 layout and keeps
+  // all content; the default centered width remains 21.
+  lines = kaia::UiRenderer::wrapLines("abcdefghijklmnopqrstu", 3, 20);
+  CHECK(lines.size() == 2);
+  CHECK(lines[0].size() == 20 && lines[1] == "u");
+  lines = kaia::UiRenderer::wrapLines("abcdefghijklmnopqrstu", 3);
+  CHECK(lines.size() == 1 && lines[0] == "abcdefghijklmnopqrstu");
 
   // Rendered wrapping matches the helper and fits the screen.
   kaia::UiRenderer ui;

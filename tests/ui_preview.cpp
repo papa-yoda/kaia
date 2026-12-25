@@ -47,6 +47,17 @@ int main(int argc, char** argv) {
     ui.drawMessage(lines);
     writePpm(ui, dir + "/" + name + ".ppm");
   };
+  auto page = [&](const char* name, const std::vector<std::string>& lines,
+                  const char* indicator) {
+    ui.drawMessage(lines, indicator);
+    writePpm(ui, dir + "/" + name + ".ppm");
+  };
+  auto list = [&](const char* name, const std::string& header,
+                  const std::vector<std::string>& rows, std::size_t selected,
+                  std::size_t scroll = 0) {
+    ui.drawList(header, rows, selected, scroll);
+    writePpm(ui, dir + "/" + name + ".ppm");
+  };
   auto result = [&](const char* name, const std::string& output) {
     const kaia::UiMessage m = kaia::classifyOutput(output);
     if (m.wrap) {
@@ -130,6 +141,33 @@ int main(int argc, char** argv) {
           {"Hold Talk", "Release to send", "Previous cancels"});
   message("text-invalid-config",
           {"Configure secrets.h", "Wi-Fi disabled."});
+
+  // v0.1 text screens: pure black, minimal labels, no overlays.
+  message("text-locked", {"Locked", "Unlock to talk"});
+  message("text-approval", {"Approval needed", "Check agent"});
+  message("text-volume", {"Volume 3/5", "Previous -  Next +", "Talk to confirm"});
+  message("text-headline", {"All set"});
+  message("text-audio-off", {"Audio off", "Set ttsHost"});
+  page("text-reading-1", {"All set. The lights", "are off downstairs."}, "1/2");
+  page("text-reading-2", {"You can turn them", "back on any time."}, "2/2");
+
+  // Menus, settings and conversation browsing.
+  list("menu-main", "Menu", {"Conversations", "Settings", "Status", "Back"}, 0);
+  list("menu-settings-selected", "Menu",
+       {"Conversations", "Settings", "Status", "Back"}, 1);
+  list("list-settings", "Settings",
+       {"Volume", "Conversation timeout", "Talk Lock", "About", "Back"}, 0);
+  list("list-conversations", "Conversations",
+       {"Home", "Garden", "New chat", "Back"}, 0);
+  list("list-conversations-scrolled", "Conversations",
+       {"Garden", "New chat", "Back"}, 1);
+  list("list-talk-lock", "Talk Lock", {"Physical switch", "Unlocked", "Back"},
+       2);
+  list("list-timeout", "New chat after",
+       {"5 minutes", "15 minutes", "1 hour", "Back"}, 1);
+  list("list-about", "About", {"Firmware v0.1", "Back"}, 1);
+  list("list-status", "Status",
+       {"Wi-Fi connected", "Agent ready", "Chat Garden", "Back"}, 0);
 
   ui.clear();
   writePpm(ui, dir + "/text-off.ppm");

@@ -2,28 +2,19 @@
 
 A pocket-sized walkie-talkie for your AI agent. Read quick results or listen to detailed answers.
 
-**v1 scope: locked.** These planned releases build on each other.
+**v0.1 is locked: the bench prototype.** It lives on a breadboard, runs from USB power and has a working microphone, speaker, 2.42-inch screen, three buttons and a lock switch. There is no battery or case yet.
 
-## v0.1 — Talk and get things done
+## v0.1 — Talk, follow up and listen (locked)
 
 - Hold Talk to record and release to send over Wi-Fi. Press Previous to discard before sending.
-- Get a tone and a brief result on the 1.3-inch Inland screen. See when a request is received, needs approval, finishes or fails.
+- Hear a tone and read the reply on the 2.42-inch screen. Longer replies start with a headline; tap Next to page through, or hold Next to hear the whole answer. Nothing plays aloud on its own.
 - If Wi-Fi drops, distinguish “Not sent” from “Delivery unknown.” Never resend automatically.
-- Use a dedicated Hermes agent with the default agent’s ability to coordinate work and the same safeguards, but shorter replies.
+- Follow-ups stay in the same conversation until a timeout you pick in Settings. Recent chats can be reopened from the menu, and the lock switch disables Talk and discards any recording in progress.
+- Adjust the volume in Settings. It is the only setting kept across a reboot.
 
-## v0.2 — Follow up naturally
+Still bench-only: USB power, no battery, no enclosure, and setup means rebuilding the firmware with your own secrets file.
 
-- Slide the lock to disable Talk and discard any recording in progress. Unlocking never starts a recording.
-- Keep follow-ups in the current conversation. After a period of inactivity, the next request starts a new one. Choose how long to wait in Settings.
-- See the active conversation by name. Use Previous and Next to browse recent conversations, reopen one or start fresh.
-- Hold Previous to open the menu. Tap Talk to select without recording.
-
-## v0.3 — Listen to detailed answers
-
-- Get a short headline for longer answers. Hold Next to play or pause the full reply. Nothing plays aloud automatically.
-- Adjust the volume or read the answer one page at a time. Starting a recording pauses playback.
-
-## v0.4 — Set up and switch agents
+## v0.2 — Set up and switch agents
 
 - Scan a QR code or enter a pairing code in your phone’s browser. Set up Wi-Fi and verify the agent connection. No app required.
 - Save Wi-Fi networks and reconnect automatically. Use kaia without a phone anywhere Wi-Fi reaches your agent.

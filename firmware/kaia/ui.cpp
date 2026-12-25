@@ -9,6 +9,166 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 
+// Decodes UTF-8 and folds common typographic punctuation and Latin accents
+// into the ASCII bitmap font. Unsupported or malformed input becomes '?' so
+// nothing is silently dropped.
+void appendAsciiForCodepoint(std::string& out, uint32_t cp) {
+  switch (cp) {
+    // Latin-1 letters.
+    case 0x00C0: case 0x00C1: case 0x00C2: case 0x00C3: case 0x00C4:
+    case 0x00C5: out += 'A'; return;
+    case 0x00E0: case 0x00E1: case 0x00E2: case 0x00E3: case 0x00E4:
+    case 0x00E5: out += 'a'; return;
+    case 0x00C6: out += "AE"; return;
+    case 0x00E6: out += "ae"; return;
+    case 0x00C7: out += 'C'; return;
+    case 0x00E7: out += 'c'; return;
+    case 0x00C8: case 0x00C9: case 0x00CA: case 0x00CB: out += 'E'; return;
+    case 0x00E8: case 0x00E9: case 0x00EA: case 0x00EB: out += 'e'; return;
+    case 0x00CC: case 0x00CD: case 0x00CE: case 0x00CF: out += 'I'; return;
+    case 0x00EC: case 0x00ED: case 0x00EE: case 0x00EF: out += 'i'; return;
+    case 0x00D0: out += 'D'; return;
+    case 0x00F0: out += 'd'; return;
+    case 0x00D1: out += 'N'; return;
+    case 0x00F1: out += 'n'; return;
+    case 0x00D2: case 0x00D3: case 0x00D4: case 0x00D5: case 0x00D6:
+    case 0x00D8: out += 'O'; return;
+    case 0x00F2: case 0x00F3: case 0x00F4: case 0x00F5: case 0x00F6:
+    case 0x00F8: out += 'o'; return;
+    case 0x00D9: case 0x00DA: case 0x00DB: case 0x00DC: out += 'U'; return;
+    case 0x00F9: case 0x00FA: case 0x00FB: case 0x00FC: out += 'u'; return;
+    case 0x00DD: out += 'Y'; return;
+    case 0x00FD: case 0x00FF: out += 'y'; return;
+    case 0x00DE: out += "TH"; return;
+    case 0x00FE: out += "th"; return;
+    case 0x00DF: out += "ss"; return;
+    // Latin Extended-A.
+    case 0x0100: case 0x0102: case 0x0104: out += 'A'; return;
+    case 0x0101: case 0x0103: case 0x0105: out += 'a'; return;
+    case 0x0106: case 0x0108: case 0x010A: case 0x010C: out += 'C'; return;
+    case 0x0107: case 0x0109: case 0x010B: case 0x010D: out += 'c'; return;
+    case 0x010E: case 0x0110: out += 'D'; return;
+    case 0x010F: case 0x0111: out += 'd'; return;
+    case 0x0112: case 0x0114: case 0x0116: case 0x0118: case 0x011A:
+      out += 'E'; return;
+    case 0x0113: case 0x0115: case 0x0117: case 0x0119: case 0x011B:
+      out += 'e'; return;
+    case 0x011C: case 0x011E: case 0x0120: case 0x0122: out += 'G'; return;
+    case 0x011D: case 0x011F: case 0x0121: case 0x0123: out += 'g'; return;
+    case 0x0124: case 0x0126: out += 'H'; return;
+    case 0x0125: case 0x0127: out += 'h'; return;
+    case 0x0128: case 0x012A: case 0x012C: case 0x012E: case 0x0130:
+      out += 'I'; return;
+    case 0x0129: case 0x012B: case 0x012D: case 0x012F: case 0x0131:
+      out += 'i'; return;
+    case 0x0132: out += "IJ"; return;
+    case 0x0133: out += "ij"; return;
+    case 0x0134: out += 'J'; return;
+    case 0x0135: out += 'j'; return;
+    case 0x0136: out += 'K'; return;
+    case 0x0137: out += 'k'; return;
+    case 0x0139: case 0x013B: case 0x013D: case 0x013F: case 0x0141:
+      out += 'L'; return;
+    case 0x013A: case 0x013C: case 0x013E: case 0x0140: case 0x0142:
+      out += 'l'; return;
+    case 0x0143: case 0x0145: case 0x0147: out += 'N'; return;
+    case 0x0144: case 0x0146: case 0x0148: out += 'n'; return;
+    case 0x014C: case 0x014E: case 0x0150: out += 'O'; return;
+    case 0x014D: case 0x014F: case 0x0151: out += 'o'; return;
+    case 0x0152: out += "OE"; return;
+    case 0x0153: out += "oe"; return;
+    case 0x0154: case 0x0156: case 0x0158: out += 'R'; return;
+    case 0x0155: case 0x0157: case 0x0159: out += 'r'; return;
+    case 0x015A: case 0x015C: case 0x015E: case 0x0160: out += 'S'; return;
+    case 0x015B: case 0x015D: case 0x015F: case 0x0161: out += 's'; return;
+    case 0x0162: case 0x0164: case 0x0166: out += 'T'; return;
+    case 0x0163: case 0x0165: case 0x0167: out += 't'; return;
+    case 0x0168: case 0x016A: case 0x016C: case 0x016E: case 0x0170:
+    case 0x0172: out += 'U'; return;
+    case 0x0169: case 0x016B: case 0x016D: case 0x016F: case 0x0171:
+    case 0x0173: out += 'u'; return;
+    case 0x0174: out += 'W'; return;
+    case 0x0175: out += 'w'; return;
+    case 0x0176: case 0x0178: out += 'Y'; return;
+    case 0x0177: out += 'y'; return;
+    case 0x0179: case 0x017B: case 0x017D: out += 'Z'; return;
+    case 0x017A: case 0x017C: case 0x017E: out += 'z'; return;
+    // Punctuation and spaces.
+    case 0x00A0: case 0x2000: case 0x2001: case 0x2002: case 0x2003:
+    case 0x2004: case 0x2005: case 0x2006: case 0x2007: case 0x2008:
+    case 0x2009: case 0x200A: case 0x202F: case 0x205F: case 0x3000:
+      out += ' '; return;
+    case 0x00AD: out += '-'; return;
+    case 0x2010: case 0x2011: case 0x2012: case 0x2013: case 0x2014:
+    case 0x2015: case 0x2212: out += '-'; return;
+    case 0x2018: case 0x2019: case 0x201B: case 0x2032: out += '\''; return;
+    case 0x201A: out += ','; return;
+    case 0x201C: case 0x201D: case 0x201E: case 0x201F: case 0x2033:
+      out += '"'; return;
+    case 0x2022: out += '*'; return;
+    case 0x2026: out += "..."; return;
+    case 0x2039: case 0x203A: out += '\''; return;
+    case 0x2044: out += '/'; return;
+    case 0xFB01: out += "fi"; return;
+    case 0xFB02: out += "fl"; return;
+    default: out += '?'; return;
+  }
+}
+
+std::string normalizeUtf8(const std::string& text) {
+  std::string out;
+  out.reserve(text.size());
+  for (std::size_t i = 0; i < text.size();) {
+    const uint8_t c = static_cast<uint8_t>(text[i]);
+    if (c < 0x80) {
+      out.push_back(static_cast<char>(c));
+      ++i;
+      continue;
+    }
+    uint32_t cp = 0;
+    std::size_t len = 0;
+    if ((c & 0xE0) == 0xC0) {
+      cp = c & 0x1F;
+      len = 2;
+    } else if ((c & 0xF0) == 0xE0) {
+      cp = c & 0x0F;
+      len = 3;
+    } else if ((c & 0xF8) == 0xF0) {
+      cp = c & 0x07;
+      len = 4;
+    } else {
+      out += '?';
+      ++i;
+      continue;
+    }
+    if (i + len > text.size()) {
+      out += '?';
+      ++i;
+      continue;
+    }
+    bool valid = true;
+    for (std::size_t k = 1; k < len; ++k) {
+      const uint8_t next = static_cast<uint8_t>(text[i + k]);
+      if ((next & 0xC0) != 0x80) {
+        valid = false;
+        break;
+      }
+      cp = (cp << 6) | (next & 0x3F);
+    }
+    const bool overlong = (len == 2 && cp < 0x80) || (len == 3 && cp < 0x800) ||
+                          (len == 4 && cp < 0x10000);
+    const bool surrogate = cp >= 0xD800 && cp <= 0xDFFF;
+    if (!valid || overlong || surrogate || cp > 0x10FFFF) {
+      out += '?';
+      ++i;
+      continue;
+    }
+    appendAsciiForCodepoint(out, cp);
+    i += len;
+  }
+  return out;
+}
+
 // Ordered 4x4 Bayer threshold matrix, exactly as the design.
 constexpr uint8_t kMatrix[16] = {0, 8,  2,  10, 12, 4,  14, 6,
                                  3, 11, 1, 9,  15, 7, 13, 5};
@@ -423,15 +583,17 @@ UiTheme parseUiTheme(const char* value) {
 
 void UiRenderer::type(const std::string& str, int y, int x, int size,
                       uint8_t ink) {
+  // All rendered text passes through the UTF-8 -> ASCII fold, so callers
+  // cannot accidentally drop typographic punctuation or accented letters.
+  const std::string display = normalizeUtf8(str);
   if (x < 0) {
     // ceil((W - (6*len - 1)*size) / 2), matching the design's centering.
     const int margin =
-        kUiWidth - (6 * static_cast<int>(str.size()) - 1) * size;
+        kUiWidth - (6 * static_cast<int>(display.size()) - 1) * size;
     x = margin >= 0 ? (margin + 1) / 2 : margin / 2;
   }
-  for (const char c : str) {
-    // Control bytes and UTF-8 continuation bytes are skipped rather than
-    // drawn as placeholder boxes (the design font is ASCII only).
+  for (const char c : display) {
+    // Control bytes are skipped rather than drawn as placeholder boxes.
     if (static_cast<unsigned char>(c) < 0x20 ||
         static_cast<unsigned char>(c) >= 0x7f) {
       x += 6 * size;
@@ -456,16 +618,29 @@ void UiRenderer::drawMessage(const std::vector<std::string>& lines,
                              const char* page) {
   clear();
   if (page && *page) {
+    constexpr int kPageRightMargin = 6;
     for (std::size_t n = 0; n < lines.size(); ++n) {
-      type(lines[n], 13 + 13 * static_cast<int>(n), 6, 1, 1);
+      const std::string line = normalizeUtf8(lines[n]);
+      const int width = 6 * static_cast<int>(line.size()) - 1;
+      // Start at the design's x=6 when it fits; nudge left only if a caller
+      // passes a 21-glyph line so its last glyph is never clipped at x=128.
+      const int x = std::min(6, std::max(0, kUiWidth - width));
+      type(line, 13 + 13 * static_cast<int>(n), x, 1, 1);
     }
-    type(page, 51, 105, 1, 1);
-  } else if (lines.size() == 1 && lines[0].size() <= 10) {
-    type(lines[0], 24, -1, 2, 1);
+    const std::string indicator = normalizeUtf8(page);
+    const int width = 6 * static_cast<int>(indicator.size()) - 1;
+    const int x = std::max(0, kUiWidth - kPageRightMargin - width);
+    type(indicator, 51, x, 1, 1);
   } else {
-    const int top = 28 - 7 * (static_cast<int>(lines.size()) - 1);
-    for (std::size_t n = 0; n < lines.size(); ++n) {
-      type(lines[n], top + 14 * static_cast<int>(n), -1, 1, 1);
+    const bool singleShort =
+        lines.size() == 1 && normalizeUtf8(lines[0]).size() <= 10;
+    if (singleShort) {
+      type(lines[0], 24, -1, 2, 1);
+    } else {
+      const int top = 28 - 7 * (static_cast<int>(lines.size()) - 1);
+      for (std::size_t n = 0; n < lines.size(); ++n) {
+        type(lines[n], top + 14 * static_cast<int>(n), -1, 1, 1);
+      }
     }
   }
 }
@@ -491,11 +666,14 @@ void UiRenderer::drawList(const std::string& header,
 
 // Word-wrap with the old OLED layer's guarantees: words wider than a line
 // split character-wise, '\n' forces a break, and content beyond maxLines is
-// never dropped silently — the last line ends with "..." instead. A line is
-// at most 21 glyphs (6px cells, 21*6-1 = 125 <= 128).
+// never dropped silently — the last line ends with "..." instead. Text is
+// folded to the ASCII font first; maxChars defaults to 21 for the centered
+// layout (6px cells, 21*6-1 = 125 <= 128) and paged replies use 20.
 std::vector<std::string> UiRenderer::wrapLines(const std::string& text,
-                                               std::size_t maxLines) {
-  constexpr std::size_t kMaxChars = 21;
+                                               std::size_t maxLines,
+                                               std::size_t maxChars) {
+  const std::size_t kMaxChars = std::max<std::size_t>(4, maxChars);
+  const std::string normalized = normalizeUtf8(text);
   std::vector<std::string> lines;
   if (!maxLines) return lines;
   bool truncated = false;
@@ -545,7 +723,7 @@ std::vector<std::string> UiRenderer::wrapLines(const std::string& text,
   };
 
   std::string word;
-  for (const char c : text) {
+  for (const char c : normalized) {
     if (done) break;
     const unsigned char byte = static_cast<unsigned char>(c);
     if (c == '\n') {
@@ -554,8 +732,7 @@ std::vector<std::string> UiRenderer::wrapLines(const std::string& text,
       if (!done) pushLine();  // Hard line break.
     } else if (c == ' ' || c == '\t' || c == '\r' || byte < 0x20 ||
                byte >= 0x7f) {
-      // Treat control and non-ASCII UTF-8 bytes as whitespace so replies
-      // with typographic punctuation wrap cleanly in the ASCII bitmap font.
+      // Whitespace and any remaining control bytes separate words.
       addWord(word);
       word.clear();
     } else {
@@ -603,6 +780,33 @@ UiMessage classifyOutput(const std::string& output) {
   }
   if (output.compare(0, 16, "Delivery unknown") == 0) {
     message.lines = {"Delivery unknown", "Check before", "repeating"};
+    return message;
+  }
+  if (output.compare(0, 16, "Request timed out") == 0) {
+    message.lines = {"Request timed out", "Check agent"};
+    return message;
+  }
+  if (output.compare(0, 15, "Approval needed") == 0) {
+    message.lines = {"Approval needed", "Check agent"};
+    return message;
+  }
+  if (output.compare(0, 14, "Request failed") == 0) {
+    const std::string marker = "HTTP ";
+    const std::size_t at = output.find(marker);
+    std::string detail = "No resend";
+    if (at != std::string::npos) {
+      const std::size_t begin = at + marker.size();
+      std::size_t end = begin;
+      while (end < output.size() && output[end] >= '0' && output[end] <= '9') {
+        ++end;
+      }
+      if (end > begin) detail = "HTTP " + output.substr(begin, end - begin);
+    }
+    message.lines = {"Request failed", detail};
+    return message;
+  }
+  if (output.compare(0, 13, "Invalid reply") == 0) {
+    message.lines = {"Invalid reply", "No resend"};
     return message;
   }
   if (output.compare(0, 10, "Cancelled.") == 0) {

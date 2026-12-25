@@ -12,6 +12,11 @@ constexpr uint16_t kAudioBitsPerSample = 16;
 constexpr uint32_t kAudioBytesPerSecond =
     kAudioSampleRate * kAudioChannels * (kAudioBitsPerSample / 8);
 
+// Converts one raw SPH0645 32-bit I2S slot word to signed 16-bit PCM. The
+// 18-bit sample is left-justified with a one-bit offset, so arithmetic >> 15
+// with saturation recovers the 16-bit value. Pure and host-testable.
+int16_t sph0645ToPcm16(int32_t raw);
+
 // The only code a microphone touches. The stub and the real I2S microphone
 // (v0.0.4b) are interchangeable behind this interface, so the pipeline is
 // testable without hardware.
@@ -26,7 +31,7 @@ class AudioSource {
   virtual std::size_t read(uint8_t* buffer, std::size_t maxBytes) = 0;
 };
 
-// Deterministic canned PCM for the stub pipeline: the embedded Piper clip
+// Deterministic canned PCM for the stub pipeline: the embedded stub clip
 // (stub_clip.h), a spoken question at 16 kHz mono 16-bit, with no pins, I2S
 // or timing hardware. Emits the clip once, then silence until stopped, so a
 // recording has no length cap; restarting replays from the clip's beginning.

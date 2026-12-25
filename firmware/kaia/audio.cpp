@@ -6,6 +6,16 @@
 
 namespace kaia {
 
+int16_t sph0645ToPcm16(int32_t raw) {
+  // Arithmetic shift right by 15 without relying on negative-right-shift
+  // behavior: floor(raw / 32768), then saturate before narrowing.
+  int64_t value = static_cast<int64_t>(raw) / 32768;
+  if (raw < 0 && static_cast<int64_t>(raw) % 32768 != 0) --value;
+  if (value < -32768) return -32768;
+  if (value > 32767) return 32767;
+  return static_cast<int16_t>(value);
+}
+
 PcmRingBuffer::PcmRingBuffer(uint8_t* storage, std::size_t capacity)
     : storage_(storage), capacity_(capacity & ~std::size_t{1}) {}
 

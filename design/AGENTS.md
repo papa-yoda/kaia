@@ -15,12 +15,12 @@ State dependencies on assumptions. Geometry, software tests and renders cannot p
 
 ## Wiring plans
 
-Bench and build wiring lives as WireViz YAML in `design/wiring/`. The YAML is the editable source; `design/wiring/build/` holds untracked renders (`bash scripts/wiring.sh [name]`). KiCad is out of scope for now.
+Bench and build wiring lives as WireViz YAML in `design/wiring/`. The YAML is the editable source; `design/wiring/build/` holds untracked renders (`bash scripts/wiring.sh [name]`). A KiCad 10 schematic of the bench connections is in `design/schematic/kaia.kicad_sch` (ERC clean, 0 violations); it mirrors the YAML and is not a source of wiring changes until edited there first.
 
 - Change connections only in the YAML, then re-render and check the PNG/SVG against the physical board, connector orientation and pin numbering.
 - Keep diagrams compact: list only the connected pins, named by signal, and skip full pinouts or physical row placement unless asked.
 - Treat pin numbers, voltage and current as critical claims: cite the drawing or photo in `design/SOURCES.md` and update `design/HARDWARE.md` when the plan changes. Mark unconfirmed physical order or pinout as Assumed.
-- A diagram is not approval to wire or energize anything. Keep power limits in view — the bench HAT and one 1 W speaker run from the ESP32 USB 5 V via VIN — and get review before powering.
+- A diagram is not approval to wire or energize anything. Keep power limits in view — the SPH0645 and one 1 W speaker draw from the ESP32 USB 5 V supply — and get review before powering.
 
 ## Interface changes
 

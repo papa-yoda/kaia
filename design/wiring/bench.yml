@@ -1,37 +1,52 @@
-# kaia v0.0.4b bench microphone: ESP32 with OLED, Talk/Previous buttons,
-# and the Waveshare WM8960 Audio HAT's onboard mics. No speaker is wired.
+# kaia bench: ESP32 with 2.42in OLED, Talk/Previous/Next buttons,
+# Talk-lock switch, SPH0645LM4H I2S mic, MAX98357A amp and 1W 8 ohm speaker.
+# No battery; USB powered. Render: bash scripts/wiring.sh bench
 # Sources: design/SOURCES.md and the pin constants in firmware/kaia.
 # ESP32 pin names match the board silkscreen: Dnn = GPIOnn; TX2 = GPIO17.
-# The HAT takes 5 V from ESP32 VIN, with grounds joined at HAT pin 6 / ESP32 GND.
-# HAT 3.3 V pins 1 and 17 stay open. Never wire the HAT and SPH0645 at once.
-# The HAT has no I2C pull-ups. Fit one 2.2–4.7 kΩ resistor per line:
-# SDA (D32/GPIO32) to ESP32 3V3 and SCL (D33/GPIO33) to ESP32 3V3, never 5 V.
-# Render: bash scripts/wiring.sh bench
+# The SPH0645 is 3.3 V only; SEL to GND selects the left channel.
+# I2S0 full-duplex: mic RX and amp TX share BCLK D26 and LRCLK D25.
+# Amp GAIN and SD are left open (9 dB gain, stereo-average output).
+# Amp SPK+/SPK- are bridge-tied: never ground either terminal.
+# Buttons/switch use internal pull-ups, active LOW to GND; Next D32, lock D33.
+# Open risk: amp is 1.8 W into 8 ohm at 5 V, above the 1 W speaker rating.
+# Check the 1.024 MHz BCLK on the board.
 
 connectors:
   ESP32:
     type: ELEGOO ESP32 DevKit V1
-    notes: USB powered; feeds the HAT 5 V from VIN.
+    notes: USB powered.
     show_pincount: false
-    pins: [D32, D33, D26, D25, D27, D13,
+    pins: [D26, D25, D27,
+           D13,
            D18, D23, D22, D21, D4,
-           D19, TX2,
-           3V3, GND, VIN]
-    pinlabels: [SDA, SCL, BCLK, LRCLK, ADC, DAC,
+           D19, TX2, D32, D33,
+           VIN, 3V3, GND]
+    pinlabels: [BCLK, LRCLK, MIC_DOUT,
+                AMP_DIN,
                 CLK, MOSI, RES, DC, CS,
-                TALK, PREV,
-                "", "", 5V]
+                TALK, PREV, NEXT, LOCK,
+                5V, 3V3, GND]
 
-  WM8960:
-    type: Waveshare WM8960 Audio HAT (40-pin header + left speaker out)
+  SPH0645:
+    type: "Adafruit #3421 SPH0645 I2S microphone"
     show_pincount: false
-    pins: [3, 5, 12, 35, 38, 40, 2, 4, 6, LP, LN]
-    pinlabels: [SDA, SCL, BCLK, LRCLK, ADC, DAC, 5V, 5V, GND]
+    pins: [3V, GND, BCLK, LRCLK, DOUT, SEL]
+
+  MAX98357A:
+    type: "Adafruit #3006 MAX98357A I2S amp"
+    notes: "GAIN and SD open (9 dB, stereo average). SPK+/- bridge-tied."
+    show_pincount: false
+    pins: [LRC, BCLK, DIN, Vin, GND, SPK+, SPK-]
+
+  SPEAKER:
+    type: "1 W 8 ohm speaker, 15 x 24 mm"
+    show_pincount: false
+    pins: [SPK+, SPK-]
 
   OLED:
-    type: Inland 1.3-inch OLED (SH1106, 7-pin SPI)
+    type: 2.42-inch OLED (SSD1309, 7-pin SPI)
     show_pincount: false
-    pins: [GND, VCC, CLK, MOSI, RES, DC, CS]
+    pins: [GND, VCC, SCL, SDA, RES, DC, CS]
 
   TALK_BTN:
     type: Talk button
@@ -43,33 +58,38 @@ connectors:
     show_pincount: false
     pins: [TX2, GND]
 
-  SPEAKER:
-    type: 1 W 8 ohm speaker
-    notes: Check the USB 5 V rail under load before playback.
+  NEXT_BTN:
+    type: Next button
     show_pincount: false
-    pins: [SPK+, SPK-]
+    pins: [D32, GND]
 
-  R_SDA:
-    type: SDA pull-up (2.2–4.7 kΩ)
+  LOCK_SW:
+    type: "Adafruit #805 SPDT slide switch (Talk lock)"
+    notes: "COM to GND; outer pin A to D33; other throw open. Closed = LOW = locked."
     show_pincount: false
-    pins: [SDA, 3V3]
-
-  R_SCL:
-    type: SCL pull-up (2.2–4.7 kΩ)
-    show_pincount: false
-    pins: [SCL, 3V3]
+    pins: [COM, A]
 
 connections:
-  # External I2C pull-ups (one resistor per line, to 3V3)
-  - [R_SDA: [SDA], --, ESP32: [D32]]
-  - [R_SDA: [3V3], --, ESP32: [3V3]]
-  - [R_SCL: [SCL], --, ESP32: [D33]]
-  - [R_SCL: [3V3], --, ESP32: [3V3]]
+  # SPH0645 I2S microphone (3.3 V only)
+  - [SPH0645: [3V], --, ESP32: [3V3]]
+  - [SPH0645: [GND], --, ESP32: [GND]]
+  - [SPH0645: [BCLK], --, ESP32: [D26]]
+  - [SPH0645: [LRCLK], --, ESP32: [D25]]
+  - [SPH0645: [DOUT], --, ESP32: [D27]]
+  - [SPH0645: [SEL], --, ESP32: [GND]]
+  # MAX98357A amp and speaker (shares BCLK D26 / LRCLK D25 with the mic)
+  - [MAX98357A: [LRC], --, ESP32: [D25]]
+  - [MAX98357A: [BCLK], --, ESP32: [D26]]
+  - [MAX98357A: [DIN], --, ESP32: [D13]]
+  - [MAX98357A: [Vin], --, ESP32: [VIN]]
+  - [MAX98357A: [GND], --, ESP32: [GND]]
+  - [MAX98357A: [SPK+], --, SPEAKER: [SPK+]]
+  - [MAX98357A: [SPK-], --, SPEAKER: [SPK-]]
   # OLED
   - [OLED: [GND], --, ESP32: [GND]]
   - [OLED: [VCC], --, ESP32: [3V3]]
-  - [OLED: [CLK], --, ESP32: [D18]]
-  - [OLED: [MOSI], --, ESP32: [D23]]
+  - [OLED: [SCL], --, ESP32: [D18]]
+  - [OLED: [SDA], --, ESP32: [D23]]
   - [OLED: [RES], --, ESP32: [D22]]
   - [OLED: [DC], --, ESP32: [D21]]
   - [OLED: [CS], --, ESP32: [D4]]
@@ -78,21 +98,11 @@ connections:
   - [TALK_BTN: [GND], --, ESP32: [GND]]
   - [PREV_BTN: [TX2], --, ESP32: [TX2]]
   - [PREV_BTN: [GND], --, ESP32: [GND]]
-  # WM8960 HAT signals (pin 40 / D13 is reserved for v0.1 playback)
-  - [WM8960: [3], --, ESP32: [D32]]
-  - [WM8960: [5], --, ESP32: [D33]]
-  - [WM8960: [12], --, ESP32: [D26]]
-  - [WM8960: [35], --, ESP32: [D25]]
-  - [WM8960: [38], --, ESP32: [D27]]
-  - [WM8960: [40], --, ESP32: [D13]]
-  # Ground and 5 V (single USB supply through the ESP32 VIN pin)
-  - [WM8960: [6], --, ESP32: [GND]]
-  - [WM8960: [2], --, ESP32: [VIN]]
-  - [WM8960: [4], --, ESP32: [VIN]]
-  # v0.1 bench option only; not wired for v0.0.4b.
-  # Check the 5 V rail under load; never ground a BTL lead.
-  # - [WM8960: [LP], --, SPEAKER: [SPK+]]
-  # - [WM8960: [LN], --, SPEAKER: [SPK-]]
+  - [NEXT_BTN: [D32], --, ESP32: [D32]]
+  - [NEXT_BTN: [GND], --, ESP32: [GND]]
+  # Talk-lock slide switch (common to GND, one throw to D33; locked = LOW)
+  - [LOCK_SW: [COM], --, ESP32: [GND]]
+  - [LOCK_SW: [A], --, ESP32: [D33]]
 
 # Draw each jumper as a plain solid line (WireViz mate arrows default to dashed).
 tweak:

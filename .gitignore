@@ -6,6 +6,7 @@
 *.log
 .local/
 /firmware/kaia/secrets.h
+/firmware/kaia/secrets.h.bak*
 .venv/
 __pycache__/
 .pytest_cache/
@@ -20,3 +21,6 @@ coverage/
 .DS_Store
 design/wiring/build/
 design/ui/shots*
+design/schematic/.history/
+*.kicad_prl
+~*.lck

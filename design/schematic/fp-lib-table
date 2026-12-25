@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "kaia")(type "KiCad")(uri "${KIPRJMOD}/kaia.pretty")(options "")(descr "kaia project footprints"))
+)

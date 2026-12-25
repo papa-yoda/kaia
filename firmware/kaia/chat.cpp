@@ -1,11 +1,34 @@
 #include "chat.h"
+
 #include <ArduinoJson.h>
 
 namespace kaia {
+namespace {
+
+std::string boundedHeader(const std::string& value, std::size_t limit) {
+  if (value.empty()) return "";
+  std::string out;
+  for (const char c : value) {
+    if (c == '\r' || c == '\n' || c == '\0') return "";
+    if (out.size() < limit) out += c;
+  }
+  return out;
+}
+
+}  // namespace
 
 bool validSettings(const Settings& settings) {
   return settings.ssid && *settings.ssid && settings.host && *settings.host &&
          settings.model && *settings.model && settings.rootCa && *settings.rootCa;
+}
+
+bool wyomingEnabled(const Settings& settings) {
+  return validSettings(settings) && settings.wyomingHost &&
+         *settings.wyomingHost;
+}
+
+bool ttsEnabled(const Settings& settings) {
+  return validSettings(settings) && settings.ttsHost && *settings.ttsHost;
 }
 
 std::string Session::receive(char byte) {
@@ -18,13 +41,18 @@ std::string Session::receive(char byte) {
   return "Staged. Hold Talk and release to send.\n";
 }
 
-std::string Session::sendStaged() {
+std::string Session::sendStaged() { return sendStaged({}, ""); }
+
+std::string Session::sendStaged(const std::vector<ChatMessage>& history,
+                                const std::string& sessionId) {
   if (staged_.empty()) return "";
   std::string text;
   text.swap(staged_);  // Send once: clear before any outcome, never replay.
+  lastReply_.clear();
+  responseSessionId_.clear();
   if (!validSettings(settings_)) return "Not sent. Configure secrets.h.\n";
   if (!transport_.online()) return "Not sent.\n";
-  return post(text);
+  return post(text, history, sessionId);
 }
 
 std::string Session::cancelStaged() {
@@ -33,18 +61,39 @@ std::string Session::cancelStaged() {
   return "Cancelled.\n";
 }
 
-std::string Session::post(const std::string& text) {
-  // Each send owns a fresh document: no history, queue or retry.
+std::string Session::post(const std::string& text,
+                          const std::vector<ChatMessage>& history,
+                          const std::string& sessionId) {
+  // Each send owns a fresh document: no queue or automatic retry.
   JsonDocument request;
   request["model"] = settings_.model;
   request["stream"] = false;
-  JsonObject message = request["messages"].to<JsonArray>().add<JsonObject>();
+  JsonArray messages = request["messages"].to<JsonArray>();
+  // Session continuation requires an authenticated API key on the gateway;
+  // otherwise fall back to sending bounded prior turns in the body.
+  const bool useSession =
+      !sessionId.empty() && settings_.apiKey && *settings_.apiKey;
+  if (!useSession) {
+    for (const auto& message : history) {
+      if (message.content.empty()) continue;
+      if (message.role != "user" && message.role != "assistant") continue;
+      JsonObject entry = messages.add<JsonObject>();
+      entry["role"] = message.role;
+      entry["content"] = message.content;
+    }
+  }
+  JsonObject message = messages.add<JsonObject>();
   message["role"] = "user";
   message["content"] = text;
   if (request.overflowed()) return "Not sent.\n";
   std::string body;
   serializeJson(request, body);
-  const HttpResult result = transport_.post(settings_, body);
+  const HttpResult result =
+      transport_.post(settings_, body, useSession ? sessionId : "");
+  responseSessionId_ = boundedHeader(result.sessionId, 256);
+  if (result.timedOut) {
+    return "Request timed out. Delivery unknown. Check agent before repeating.\n";
+  }
   if (result.status == 0) return "Not sent.\n";
   if (result.status < 0) {
     return "Delivery unknown. Check agent before repeating.\n";
@@ -64,6 +113,10 @@ std::string Session::post(const std::string& text) {
   }
   const std::string replyText = content.as<std::string>();
   if (replyText.empty()) return "Invalid reply. No automatic resend.\n";
+  if (!result.hermesCompleted && !result.hermesPartial) {
+    return "Request failed. No automatic resend.\n";
+  }
+  lastReply_ = replyText;
   return "Reply:\n" + replyText + "\n";
 }
 

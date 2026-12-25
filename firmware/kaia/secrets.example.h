@@ -16,6 +16,8 @@ static kaia::Settings configuredSettings() {
   settings.path = "/v1/chat/completions";  // Leading slash; no redirects followed.
   settings.model = "";         // Exact model identifier accepted by your service.
   settings.apiKey = "";        // Empty explicitly selects no authentication.
+                               // Non-empty also enables X-Hermes-Session-Id
+                               // conversation continuity on the gateway.
   settings.rootCa = "";        // Replace with the full PEM trusted root CA below.
   settings.dns1 = "";          // Optional static DNS IPv4 (e.g. "192.168.86.229");
                                // empty keeps the DHCP-provided DNS server.
@@ -28,6 +30,16 @@ static kaia::Settings configuredSettings() {
   settings.wyomingPort = 10300;   // wyoming-whisper's default port.
   settings.wyomingModel = "";     // Optional; empty lets the server choose.
   settings.wyomingLanguage = "";  // Optional (e.g. "en"); empty: server default.
+  // Wyoming text-to-speech (homelab Kokoro TTS, 24 kHz PCM): plain LAN TCP,
+  // no TLS or authentication. Empty ttsHost disables playback and status
+  // tones gracefully; longer replies stay readable on screen and the typed
+  // flow still works.
+  settings.ttsHost = "";          // DNS hostname or IPv4 of a Wyoming TTS server.
+  settings.ttsPort = 10200;       // Homelab TTS port (Kokoro on Wyoming).
+  settings.ttsVoice = "";         // Empty: server default. Set voice server-side.
+  // Inactivity minutes before the next request starts a new conversation.
+  // 5, 15 or 60 are offered in Settings; values <= 0 fall back to 15.
+  settings.followupTimeoutMinutes = 15;
   // settings.rootCa = R"PEM(-----BEGIN CERTIFICATE-----
   // ... complete trusted root CA, obtained securely from its issuer ...
   // -----END CERTIFICATE-----
@@ -38,8 +50,13 @@ static kaia::Settings configuredSettings() {
 // Bench operation (only after hardware approval and upload):
 // - Open serial at 115200 baud; choose newline (LF) or CRLF.
 // - Wi-Fi and NTP must be available before a question can be sent over HTTPS.
-// - Each newline submits one independent question; nothing is queued or retried.
+// - Each newline stages one independent question; nothing is queued or retried.
 // - Before Wi-Fi/time readiness the question is discarded as "Not sent."
-// - For "Delivery unknown", check the agent before manually repeating a question.
+// - For "Delivery unknown" or "Request timed out", check the agent before
+//   manually repeating a question. Never resent automatically.
 // - Responses are capped at 16 KiB, including chunked responses. Oversize or
 //   incomplete response bodies are discarded, never printed as a valid reply.
+// - Speak full replies only on request: hold Next on a long reply. Speech
+//   never plays automatically.
+// - Volume (0..5) is saved in NVS; recent conversations are RAM-only and
+//   reset when the device reboots.

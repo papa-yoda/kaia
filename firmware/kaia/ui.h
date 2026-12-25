@@ -29,7 +29,7 @@ constexpr int kUiWidth = 128;
 constexpr int kUiHeight = 64;
 constexpr std::size_t kUiBufferBytes = kUiWidth * kUiHeight / 8;  // 1024
 
-// Object poses. Play is implemented for the v0.3 playback milestone; the
+// Object poses. Play is implemented for playback; the
 // current firmware only reaches Idle, Listen and Think.
 enum class UiMode { Idle, Listen, Think, Play };
 
@@ -77,8 +77,8 @@ class UiRenderer {
 
   // Vapor message screen from explicit lines, centered. A single line of at
   // most 10 characters renders at double size. With `page` (e.g. "1/2") the
-  // lines left-align and the indicator sits bottom-right (design layout;
-  // paging itself is a v0.3 feature).
+  // lines left-align at x=6 (nudged left for 21 glyphs) and the indicator is
+  // right-aligned with a 6px margin.
   void drawMessage(const std::vector<std::string>& lines,
                    const char* page = nullptr);
 
@@ -94,10 +94,13 @@ class UiRenderer {
                 std::size_t scroll = 0);
 
   // Word-wrap like drawText but returns the final display lines with the
-  // ellipsis already applied. Exposed for tests and callers that need the
+  // ellipsis already applied. Text is normalized from UTF-8 to the ASCII
+  // font first. maxChars defaults to 21 for centered text; paged replies
+  // pass 20 so lines fit at x=6. Exposed for tests and callers that need the
   // lines before rendering.
   static std::vector<std::string> wrapLines(const std::string& text,
-                                            std::size_t maxLines);
+                                            std::size_t maxLines,
+                                            std::size_t maxChars = 21);
 
  private:
   void vapor(UiMode mode, float phase, float amp, float reveal);

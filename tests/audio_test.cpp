@@ -226,7 +226,12 @@ void wyomingParsing() {
     kaia::WyomingEvent third;
     CHECK(split.next(third));
     CHECK(third.type == "audio-chunk");
-    CHECK(third.payload == std::string("\x01\x02\x03", 3));
+    CHECK(third.payload.empty());
+    CHECK(split.payloadRemaining() == 3);
+    uint8_t drained[3] = {};
+    CHECK(split.readPayload(drained, sizeof(drained)) == 3);
+    CHECK(std::memcmp(drained, "\x01\x02\x03", 3) == 0);
+    CHECK(split.payloadRemaining() == 0);
     CHECK(!split.next(third));
     CHECK(!split.failed());
   }
@@ -246,6 +251,83 @@ void wyomingParsing() {
   CHECK(event.data == "{\"text\":\"ok\"}");
 
   std::cout << "PASS wyoming parse: inline data, data_length block, payload, byte-split feeds, partial waits\n";
+}
+
+void wyomingStreamingPayload() {
+  // A Kokoro-sized audio-chunk (120,832 bytes) is far over the 64 KiB
+  // whole-event cap and must stream through bounded memory.
+  const std::size_t payloadLen = 120832;
+  std::string wire =
+      "{\"type\":\"audio-chunk\",\"data\":{\"rate\":24000,\"width\":2,"
+      "\"channels\":1},\"payload_length\":" +
+      std::to_string(payloadLen) + "}\n";
+  wire.reserve(wire.size() + payloadLen + 32);
+  for (std::size_t i = 0; i < payloadLen; ++i) {
+    wire.push_back(static_cast<char>((i * 7u + 13u) & 0xffu));
+  }
+  wire += "{\"type\":\"audio-stop\"}\n";
+
+  kaia::WyomingParser parser;
+  kaia::WyomingEvent event;
+  bool header = false;
+  std::size_t got = 0;
+  uint8_t slice[512];
+  const std::size_t feedChunk = 389;  // Awkward non-binary split.
+  std::size_t pos = 0;
+  while (pos < wire.size()) {
+    const std::size_t rest = wire.size() - pos;
+    const std::size_t n = rest < feedChunk ? rest : feedChunk;
+    parser.feed(wire.data() + pos, n);
+    pos += n;
+    CHECK(!parser.failed());
+    if (!header) {
+      if (parser.next(event)) {
+        CHECK(event.type == "audio-chunk");
+        CHECK(event.payload.empty());
+        CHECK(parser.payloadRemaining() == payloadLen);
+        header = true;
+      }
+      continue;
+    }
+    // next() must not run past an unread payload even though audio-stop is
+    // already buffered behind it.
+    if (parser.payloadRemaining() > 0) {
+      kaia::WyomingEvent blocked;
+      CHECK(!parser.next(blocked));
+    }
+    while (parser.payloadRemaining() > 0) {
+      const std::size_t k = parser.readPayload(slice, sizeof(slice));
+      if (!k) break;  // Wait for the next feed.
+      for (std::size_t i = 0; i < k; ++i) {
+        CHECK(slice[i] == static_cast<uint8_t>((got * 7u + 13u) & 0xffu));
+        ++got;
+      }
+    }
+  }
+  CHECK(header && got == payloadLen && parser.payloadRemaining() == 0);
+  CHECK(parser.next(event));
+  CHECK(event.type == "audio-stop");
+  CHECK(!parser.next(event));
+  CHECK(!parser.failed());
+
+  // One feed holding the whole event must also parse: the payload cap is gone
+  // for audio-chunk, while other event types stay capped (see rejects).
+  kaia::WyomingParser one;
+  one.feed(wire.data(), wire.size());
+  CHECK(one.next(event));
+  CHECK(event.type == "audio-chunk");
+  CHECK(one.payloadRemaining() == payloadLen);
+  std::size_t total = 0;
+  while (one.payloadRemaining() > 0) {
+    const std::size_t k = one.readPayload(slice, sizeof(slice));
+    CHECK(k > 0);
+    total += k;
+  }
+  CHECK(total == payloadLen);
+  CHECK(one.next(event));
+  CHECK(event.type == "audio-stop");
+  std::cout << "PASS wyoming streaming: 120832-byte audio-chunk in 389-byte feeds, "
+               "bounded slices, stop only after drain\n";
 }
 
 void wyomingParsingRejects() {
@@ -461,12 +543,37 @@ void pcmRingBuffer() {
   std::cout << "PASS pcm ring: empty reads 0, byte-for-byte, partial reads, wrap-around, overflow drops oldest, oversize write keeps last, odd counts round down, clear, available\n";
 }
 
+void sph0645Conversion() {
+  using kaia::sph0645ToPcm16;
+  // Zero and the idle slot's low-bit word both give silence.
+  CHECK(sph0645ToPcm16(0) == 0);
+  CHECK(sph0645ToPcm16(1) == 0);
+  // Positive and negative full-scale-ish 18-bit samples via >> 15.
+  CHECK(sph0645ToPcm16(32768 * 1234) == 1234);
+  CHECK(sph0645ToPcm16(-32768 * 1234) == -1234);
+  CHECK(sph0645ToPcm16(32767 * 32768) == 32767);
+  // Arithmetic floor for negative values (not truncation toward zero).
+  CHECK(sph0645ToPcm16(-1) == -1);
+  CHECK(sph0645ToPcm16(-32768) == -1);
+  CHECK(sph0645ToPcm16(-32769) == -2);
+  // Saturation at both int16 bounds, including int32 extremes (no UB).
+  CHECK(sph0645ToPcm16(-32768 * 32768) == -32768);
+  CHECK(sph0645ToPcm16(0x3FFFFFFF) == 32767);
+  CHECK(sph0645ToPcm16(0x40000000) == 32767);
+  CHECK(sph0645ToPcm16(2147483647) == 32767);
+  CHECK(sph0645ToPcm16(-0x40000001) == -32768);
+  CHECK(sph0645ToPcm16(-2147483647 - 1) == -32768);
+  std::cout << "PASS sph0645: zero, pos/neg >> 15, arithmetic floor, int16 saturating clamp at int32 extremes\n";
+}
+
 int main() {
+  sph0645Conversion();
   stubSource();
   recorder();
   recorderNoLengthCap();
   wyomingFrames();
   wyomingParsing();
+  wyomingStreamingPayload();
   wyomingParsingRejects();
   deliverySemantics();
   transcriptParsing();

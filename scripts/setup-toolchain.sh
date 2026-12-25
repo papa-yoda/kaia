@@ -18,7 +18,6 @@ ARDUINO_CLI_URL="https://downloads.arduino.cc/arduino-cli/arduino-cli_${ARDUINO_
 ESP32_CORE_VERSION="${ESP32_CORE_VERSION:-3.3.4}"
 ARDUINOJSON_VERSION="${ARDUINOJSON_VERSION:-7.4.2}"
 U8G2_VERSION="${U8G2_VERSION:-2.36.19}"
-WM8960_VERSION="${WM8960_VERSION:-1.0.6}"
 ESP32_INDEX_URL="https://espressif.github.io/arduino-esp32/package_esp32_index.json"
 
 mkdir -p "$BIN" "$LOCAL/dl"
@@ -55,9 +54,8 @@ fi
 
 "${CLI_RUN[@]}" lib install "ArduinoJson@$ARDUINOJSON_VERSION"
 "${CLI_RUN[@]}" lib install "U8g2@$U8G2_VERSION"
-"${CLI_RUN[@]}" lib install "SparkFun WM8960 Arduino Library@$WM8960_VERSION"
 
 echo "==> Installed versions:"
 "${CLI_RUN[@]}" core list
-"${CLI_RUN[@]}" lib list | grep -Ei 'arduinojson|u8g2|wm8960' || true
+"${CLI_RUN[@]}" lib list | grep -Ei 'arduinojson|u8g2' || true
 echo "Done. Use scripts/build.sh and scripts/test.sh."

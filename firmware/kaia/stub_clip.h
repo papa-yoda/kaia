@@ -3,7 +3,7 @@
 #include <cstdint>
 
 // Spoken test question "What is the capital of France?" at 16 kHz mono 16-bit,
-// generated with the homelab Piper voice for the v0.0.4a audio stub.
+// generated with the homelab Piper (legacy) voice for the v0.0.4a audio stub.
 namespace kaia {
 inline constexpr uint32_t kStubClipRate = 16000;
 inline constexpr size_t kStubClipSamples = 29165;

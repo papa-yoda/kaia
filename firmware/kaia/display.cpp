@@ -7,8 +7,9 @@
 namespace kaia {
 namespace {
 
-// Board wiring for the Inland 1.3" SH1106. MISO is unused by the panel and
-// GPIO19 stays with the Talk button, hence the software SPI constructor.
+// Board wiring for the 2.42" SSD1309 OLED (same 7-pin SPI header order as the
+// earlier Inland 1.3" SH1106). MISO is unused by the panel and GPIO19 stays
+// with the Talk button, hence the software SPI constructor.
 constexpr uint8_t kPinClock = 18;  // SCK / CLK
 constexpr uint8_t kPinData = 23;   // MOSI / Data
 constexpr uint8_t kPinCs = 4;
@@ -41,9 +42,32 @@ void OledDisplay::pushFrame() {
   lastFrameMs_ = millis();
 }
 
+// Object <-> text transitions pass through one empty black frame, matching
+// design/ui/EXPLORE.md. Text-to-text and object-to-object updates stay direct.
+void OledDisplay::beginTextScreen() {
+  if (anim_ != Anim::None) {
+    ui_.clear();
+    pushFrame();
+  }
+  anim_ = Anim::None;
+  objectActive_ = false;
+  frozen_ = false;
+  textVisible_ = true;
+}
+
+void OledDisplay::beginObjectScreen() {
+  if (textVisible_) {
+    ui_.clear();
+    pushFrame();
+    textVisible_ = false;
+  }
+}
+
 void OledDisplay::showObject(UiMode mode, float amp, float reveal) {
+  beginObjectScreen();
   anim_ = Anim::Object;
   objectActive_ = true;
+  frozen_ = false;
   mode_ = mode;
   amp_ = amp;
   reveal_ = reveal;
@@ -55,8 +79,11 @@ void OledDisplay::showObject(UiMode mode, float amp, float reveal) {
 void OledDisplay::showStartup() {
   // Keep the visible pulse phase when Wi-Fi reconnects during startup.
   if (anim_ == Anim::Startup) return;
+  beginObjectScreen();  // Text -> startup still emits one empty frame.
   anim_ = Anim::Startup;
   objectActive_ = false;
+  frozen_ = false;
+  textVisible_ = false;
   tick_ = 0;
   ui_.clear();
   ui_.drawStartupBall(0, 1.0f);
@@ -76,6 +103,7 @@ void OledDisplay::drawFadeIn(unsigned long now) {
   if (progress >= 1.0f) {
     anim_ = Anim::Object;
     objectActive_ = true;
+    frozen_ = false;
     mode_ = UiMode::Idle;
     amp_ = 0.0f;
     reveal_ = 1.0f;
@@ -84,8 +112,11 @@ void OledDisplay::drawFadeIn(unsigned long now) {
 
 void OledDisplay::finishStartup() {
   if (anim_ == Anim::FadeIn || anim_ == Anim::Object) return;
+  beginObjectScreen();  // Text -> fade-in still emits one empty frame.
   anim_ = Anim::FadeIn;
   objectActive_ = false;
+  frozen_ = false;
+  textVisible_ = false;
   mode_ = UiMode::Idle;
   amp_ = 0.0f;
   reveal_ = 1.0f;
@@ -105,16 +136,43 @@ void OledDisplay::showListening(float amp) { showObject(UiMode::Listen, amp, 1.0
 
 void OledDisplay::setListenAmp(float amp) { amp_ = amp; }
 
-void OledDisplay::showMessage(const std::vector<std::string>& lines) {
-  anim_ = Anim::None;
-  objectActive_ = false;
-  ui_.drawMessage(lines);
+void OledDisplay::showPlayback(float amp) {
+  showObject(UiMode::Play, amp, 1.0f);
+}
+
+void OledDisplay::setPlaybackAmp(float amp) {
+  if (mode_ == UiMode::Play && anim_ == Anim::Object) amp_ = amp;
+}
+
+void OledDisplay::showPaused() {
+  beginObjectScreen();
+  anim_ = Anim::Object;
+  objectActive_ = true;
+  frozen_ = true;
+  mode_ = UiMode::Play;
+  amp_ = 0.0f;
+  reveal_ = 1.0f;
+  ui_.drawObject(theme_, mode_, tick_, 0.0f, 1.0f);
+  pushFrame();
+}
+
+void OledDisplay::showMessage(const std::vector<std::string>& lines,
+                              const char* page) {
+  beginTextScreen();
+  ui_.drawMessage(lines, page);
+  pushFrame();
+}
+
+void OledDisplay::showList(const std::string& header,
+                           const std::vector<std::string>& rows,
+                           std::size_t selected, std::size_t scroll) {
+  beginTextScreen();
+  ui_.drawList(header, rows, selected, scroll);
   pushFrame();
 }
 
 void OledDisplay::showText(const std::string& text) {
-  anim_ = Anim::None;
-  objectActive_ = false;
+  beginTextScreen();
   ui_.drawText(text);
   pushFrame();
 }
@@ -131,12 +189,14 @@ void OledDisplay::showResult(const std::string& output) {
 void OledDisplay::off() {
   anim_ = Anim::None;
   objectActive_ = false;
+  frozen_ = false;
+  textVisible_ = false;
   ui_.clear();
   pushFrame();
 }
 
 void OledDisplay::tick() {
-  if (anim_ == Anim::None) return;
+  if (anim_ == Anim::None || frozen_) return;
   const unsigned long now = millis();
   const unsigned long elapsed = now - lastFrameMs_;  // Wrap-safe.
   if (elapsed < kFrameIntervalMs) return;

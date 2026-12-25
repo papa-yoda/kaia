@@ -1,0 +1,267 @@
+(footprint "SW_Tactile_RightAngle_6x6x5_4P"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "uxcell/sourcing map right-angle momentary tactile switch, 6x6x5mm, 4-pin THT, pin grid 6.5x4.5mm, 3mm button. Provisional: pad grid from listing, body/actuator outline assumed - verify against calipers or drawing before fabrication.")
+	(tags "tactile switch right angle 6x6 THT 4-pin")
+	(property "Reference" "REF**"
+		(at 3.25 -3.5 0)
+		(layer "F.SilkS")
+		(uuid "ffd76410-a67e-48a2-8f0e-2b0ae890a101")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "SW_Tactile_RightAngle_6x6x5_4P"
+		(at 3.75 6.7 0)
+		(layer "F.Fab")
+		(uuid "b71630ca-2ea8-4047-9fa0-7f8fdd6c2f0d")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d6d30a8e-2861-4cfb-86c3-46b8f5e00a1c")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+
+		(fp_line
+			(start -3 -1.5)
+			(end 3 -1.5)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e772bd45-de6a-4d05-a1cb-c40a2cf5ed7e")
+		)
+		(fp_line
+			(start -3 1.35)
+			(end -3 3.15)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e052d887-c7d8-4ee4-903c-117889bbec65")
+		)
+		(fp_line
+			(start 3 1.35)
+			(end 3 3.15)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "476dfcf7-383f-4503-9962-1b1d9384689b")
+		)
+		(fp_line
+			(start -1.9 4.5)
+			(end 1.9 4.5)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "4cb48bcd-8200-48be-a5bb-79d506689bd3")
+		)
+		(fp_circle
+			(center -3.6 -1.9)
+			(end -3.35 -1.9)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill yes)
+			(layer "F.SilkS")
+			(uuid "770ffa2e-df41-4258-988c-ec7f03458cd3")
+		)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -3 -1.5)
+		(end 3 -1.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "8ba09c7b-4f91-46ee-90be-a8c13ae727be")
+	)
+	(fp_line
+		(start 3 -1.5)
+		(end 3 4.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "32f625a5-a9aa-4647-be36-f349cf203e0e")
+	)
+	(fp_line
+		(start 3 4.5)
+		(end -3 4.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "09340937-2164-4be9-b845-bd54b1d4a166")
+	)
+	(fp_line
+		(start -3 4.5)
+		(end -3 -1.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "cffcab77-2725-4b92-9df1-c6637ef0c77b")
+	)
+	(fp_circle
+		(center 0 -4.25)
+		(end 1.5 -4.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "5b7c8327-7d26-482b-974d-c3927310e41a")
+	)
+	(fp_line
+		(start -3.5 -1.5)
+		(end 3.5 -1.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "9ae12704-dcd3-452e-8f1f-a5b2dc1bf77d")
+	)
+	(fp_line
+		(start 3.5 -1.5)
+		(end 3.5 4.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "b636babb-54f6-40ea-ad09-b81f84c2b064")
+	)
+	(fp_line
+		(start 3.5 4.5)
+		(end -3.5 4.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "59bb46b4-38ac-408a-ba1e-d1b9415479f4")
+	)
+	(fp_line
+		(start -3.5 4.5)
+		(end -3.5 -1.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "ac49e559-9420-428c-9d8c-72c25990f151")
+	)
+	(fp_line
+		(start -4.0 -6.5)
+		(end 4.0 -6.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "352ac7f5-208a-4b07-a782-adeccd6c95a0")
+	)
+	(fp_line
+		(start 4.0 -6.5)
+		(end 4.0 5.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "89b42d0a-118f-45d1-af41-93a7abdb9bf0")
+	)
+	(fp_line
+		(start 4.0 5.5)
+		(end -4.0 5.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "f9f161bf-846b-4941-97f2-18bcced23183")
+	)
+	(fp_line
+		(start -4.0 5.5)
+		(end -4.0 -6.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "c5236fa6-2441-4cb6-a3e5-2f70d664d623")
+	)
+	(pad "1" thru_hole circle
+		(at -3.25 0 90)
+		(size 2 2)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "1bc58f51-a10c-4fbf-9c8c-4d1773287324")
+	)
+	(pad "1" thru_hole circle
+		(at 3.25 0 90)
+		(size 2 2)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "91e44584-d23d-4d5b-9ac0-83feef153fcc")
+	)
+	(pad "2" thru_hole circle
+		(at -3.25 4.5 90)
+		(size 2 2)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "ef060768-c5b2-493f-850c-688c7cdcb19d")
+	)
+	(pad "2" thru_hole circle
+		(at 3.25 4.5 90)
+		(size 2 2)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "2266a839-4364-4b5e-b340-35b51e8a6596")
+	)
+
+	(model "${KIPRJMOD}/kaia.3dshapes/SW_Tactile_RightAngle_6x6x5.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
+	(embedded_fonts no)
+)

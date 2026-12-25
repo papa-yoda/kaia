@@ -1,6 +1,6 @@
 # Working agreements — kaia
 
-Project: `kaia` · hardware. Start with `PRODUCT.md` and `README.md`. Deliver one useful path, check it and its main failure case, then pause for feedback. Keep decisions in the owning file and document actual setup, run, test and build commands as they become available.
+Project: `kaia` · hardware. Current release: **v0.1, locked** — the USB-powered bench prototype (see `PRODUCT.md`). Start with `PRODUCT.md` and `README.md`. Deliver one useful path, check it and its main failure case, then pause for feedback. Keep decisions in the owning file and document actual setup, run, test and build commands as they become available.
 
 Keep `PRODUCT.md` concise, non-technical and easy to read. Describe the experience in everyday language; keep engineering details in the design notes.
 
@@ -16,4 +16,4 @@ Keep `PRODUCT.md` concise, non-technical and easy to read. Describe the experien
 - Validate inputs and configuration. Keep secrets and generated output outside Git; only secret-free examples. Separate development from production. For hosted apps keep Compose and immutable image pins in the homelab repo, not here. Never deploy source or edit generated production config in place. Use internal Traefik HTTPS only if needed. Verify health, monitoring, backup, restore and rollback before release. Local-only tools need no server or exposure.
 - Obtain explicit approval before deployment, publication, migration, destructive work or privilege/exposure changes.
 
-For any physical or cross-discipline decision, read `design/AGENTS.md`, `design/HARDWARE.md` and `design/SOURCES.md` first. Route mechanical work to `sri`; separate simulation from target-device validation. Wiring plans are WireViz YAML in `design/wiring/`, rendered with `bash scripts/wiring.sh`; KiCad is out of scope for now.
+For any physical or cross-discipline decision, read `design/AGENTS.md`, `design/HARDWARE.md` and `design/SOURCES.md` first. Route mechanical work to `sri`; separate simulation from target-device validation. Wiring plans are WireViz YAML in `design/wiring/`, rendered with `bash scripts/wiring.sh`; a KiCad schematic of the bench connections lives in `design/schematic/`.
